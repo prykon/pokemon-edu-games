@@ -122,6 +122,27 @@ const TILE_PX = 128;
 // kept smaller than TILE_PX so characters don't fill the whole tile footprint.
 const SPRITE_PX = 82;
 
+// Directional walk-cycle frames for the girl player character (from May's
+// Pokémon Emerald overworld sprite sheet). There's no separate "right" set —
+// it reuses the "left" frames mirrored horizontally (see .facing-right in CSS).
+const GIRL_WALK_FRAMES = {
+  down: [
+    'assets/sprites/overworld/girl_walk/down_0.png',
+    'assets/sprites/overworld/girl_walk/down_1.png',
+    'assets/sprites/overworld/girl_walk/down_2.png'
+  ],
+  up: [
+    'assets/sprites/overworld/girl_walk/up_0.png',
+    'assets/sprites/overworld/girl_walk/up_1.png',
+    'assets/sprites/overworld/girl_walk/up_2.png'
+  ],
+  left: [
+    'assets/sprites/overworld/girl_walk/left_0.png',
+    'assets/sprites/overworld/girl_walk/left_1.png',
+    'assets/sprites/overworld/girl_walk/left_2.png'
+  ]
+};
+
 // T=tree(blocked) .=grass H=healer building (walkable) numbers unused here (trainers placed via TRAINERS)
 const TOWN_MAP_RAW = [
   "TTTTTTTTTTT",

@@ -216,6 +216,7 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
   image-rendering: pixelated;
 }
 .town-sprite.player { z-index: 5; }
+.town-sprite.player.mirrored img { transform: scaleX(-1); }
 .town-sprite.player img,
 .town-sprite.trainer img { filter: drop-shadow(1px 1px 0 #000); }
 .town-sprite.healer img { width: 100%; height: 100%; }

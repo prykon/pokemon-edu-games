@@ -1,4 +1,30 @@
 let facing = 'down';
+let walkFrame = 1; // index into GIRL_WALK_FRAMES[dir]; 1 is the neutral standing pose
+let walkAnimTimer = null;
+
+// Matches the CSS move transition (0.45s) split across the 3 walk frames,
+// so a single tile move plays the full step cycle instead of just one frame.
+const WALK_STEP_MS = 150;
+
+function animateWalkCycle() {
+  if (walkAnimTimer) clearInterval(walkAnimTimer);
+  const frames = [0, 1, 2];
+  let i = 0;
+  walkFrame = frames[i];
+  updatePlayerImage();
+  walkAnimTimer = setInterval(() => {
+    i++;
+    if (i >= frames.length) {
+      clearInterval(walkAnimTimer);
+      walkAnimTimer = null;
+      walkFrame = 1; // settle back on the neutral standing pose
+      updatePlayerImage();
+      return;
+    }
+    walkFrame = frames[i];
+    updatePlayerImage();
+  }, WALK_STEP_MS);
+}
 
 function getTrainerAt(x, y) {
   return TRAINERS.find(tr => tr.pos.x === x && tr.pos.y === y) || null;
@@ -48,13 +74,33 @@ function renderTown() {
   player.id = 'town-player';
   placeSprite(player, SAVE.game.position.x, SAVE.game.position.y);
   const pimg = document.createElement('img');
-  pimg.src = SAVE.profile.gender === 'girl' ? 'assets/sprites/overworld/player_girl.png' : 'assets/sprites/overworld/player_boy.png';
+  pimg.id = 'town-player-img';
   pimg.alt = 'player';
   player.appendChild(pimg);
   map.appendChild(player);
+  updatePlayerImage();
 
   updateTownHud();
   updateCamera();
+}
+
+// Picks which sprite image to show for the player: the girl uses the real
+// directional walk-cycle frames. There's no separate drawn "right" pose —
+// the sheet's side-profile frames (stored under "left") are actually drawn
+// facing right, so "right" uses them as-is and "left" mirrors them. The boy
+// still just uses a single static sprite.
+function updatePlayerImage() {
+  const img = document.getElementById('town-player-img');
+  if (!img) return;
+
+  if (SAVE.profile.gender === 'girl') {
+    const dir = facing === 'right' ? 'left' : facing;
+    img.src = GIRL_WALK_FRAMES[dir][walkFrame];
+    img.parentElement.classList.toggle('mirrored', facing === 'left');
+  } else {
+    img.src = 'assets/sprites/overworld/player_boy.png';
+    img.parentElement.classList.remove('mirrored');
+  }
 }
 
 // Keeps the player centered in the viewport, sliding the map underneath as
@@ -88,6 +134,7 @@ function updatePlayerSprite() {
   const player = document.getElementById('town-player');
   if (!player) return;
   placeSprite(player, SAVE.game.position.x, SAVE.game.position.y);
+  animateWalkCycle();
   updateCamera();
   updateTownHud();
 }
@@ -113,7 +160,10 @@ function offsetFor(dir) {
 
 function movePlayer(dir) {
   if (document.getElementById('modal-overlay').hidden === false) return;
+  const turnedOnly = facing !== dir;
   facing = dir;
+  if (turnedOnly) updatePlayerImage();
+
   const { dx, dy } = offsetFor(dir);
   const nx = SAVE.game.position.x + dx;
   const ny = SAVE.game.position.y + dy;
