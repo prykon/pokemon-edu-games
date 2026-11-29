@@ -200,6 +200,7 @@ function submitAnswer(chosenValue) {
   document.getElementById('answer-display').classList.add(isCorrect ? 'correct' : 'wrong');
 
   recordAnswer(tier, isCorrect);
+  recordRecipeStat(question.recipeKey, isCorrect);
 
   let message;
   if (isCorrect) {

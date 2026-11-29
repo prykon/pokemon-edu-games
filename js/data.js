@@ -326,20 +326,41 @@ const LEVEL_UNLOCKS = {
 };
 const MAX_MATH_LEVEL = 8;
 
-// Every recipe unlocked at or before the player's level stays in the pool
-// (so earlier material keeps getting reviewed), but whatever was unlocked
-// AT this exact level is weighted far higher, so it dominates practice.
-const NEWEST_RECIPE_WEIGHT = 3;
-const OLDER_RECIPE_WEIGHT = 1;
+// Question odds: mostly whatever this level just introduced, a good chunk
+// of review on the level right before it, and a small chance of anything
+// older than that — so the newest skill dominates without old material
+// being dropped entirely. If a tier has nothing in it (e.g. there's no
+// "previous level" at level 1), its share folds into the next-closest tier
+// so the three percentages always add up to 100%.
+const CURRENT_LEVEL_PCT = 75;
+const PREVIOUS_LEVEL_PCT = 20;
+const OTHER_LEVELS_PCT = 5;
 
 function curriculumForLevel(level) {
   const lvl = Math.max(1, Math.min(MAX_MATH_LEVEL, level || 1));
-  const pool = [];
-  for (let l = 1; l <= lvl; l++) {
-    (LEVEL_UNLOCKS[l] || []).forEach(recipe => {
-      pool.push({ recipe, weight: l === lvl ? NEWEST_RECIPE_WEIGHT : OLDER_RECIPE_WEIGHT });
-    });
+  const currentRecipes = LEVEL_UNLOCKS[lvl] || [];
+  const previousRecipes = lvl > 1 ? (LEVEL_UNLOCKS[lvl - 1] || []) : [];
+  const otherRecipes = [];
+  for (let l = 1; l <= lvl - 2; l++) {
+    otherRecipes.push(...(LEVEL_UNLOCKS[l] || []));
   }
+
+  let currentPct = CURRENT_LEVEL_PCT;
+  let previousPct = previousRecipes.length ? PREVIOUS_LEVEL_PCT : 0;
+  let otherPct = otherRecipes.length ? OTHER_LEVELS_PCT : 0;
+
+  if (!otherRecipes.length) {
+    if (previousRecipes.length) previousPct += OTHER_LEVELS_PCT;
+    else currentPct += OTHER_LEVELS_PCT;
+  }
+  if (!previousRecipes.length) {
+    currentPct += PREVIOUS_LEVEL_PCT;
+  }
+
+  const pool = [];
+  currentRecipes.forEach(recipe => pool.push({ recipe, weight: currentPct / currentRecipes.length }));
+  previousRecipes.forEach(recipe => pool.push({ recipe, weight: previousPct / previousRecipes.length }));
+  otherRecipes.forEach(recipe => pool.push({ recipe, weight: otherPct / otherRecipes.length }));
   return pool;
 }
 
@@ -353,10 +374,27 @@ function pickWeightedRecipe(pool) {
   return pool[pool.length - 1].recipe;
 }
 
-// Returns { a, b, op, answer } for a problem appropriate to this level.
+// A stable id for a recipe (e.g. "mult_2_1"), used to track per-skill stats
+// (see recordRecipeStat/SAVE.stats.byRecipe) and to look up its display
+// label (recipeLabelFor).
+function recipeKey(recipe) {
+  return recipe.digitsB ? `${recipe.op}_${recipe.digits}_${recipe.digitsB}` : `${recipe.op}_${recipe.digits}`;
+}
+
+// Every recipe key that can ever appear, in curriculum order — lets the
+// Stats screen list skills in a stable order instead of save-insertion order.
+const ALL_RECIPE_KEYS = Object.keys(LEVEL_UNLOCKS)
+  .sort((a, b) => a - b)
+  .flatMap(level => LEVEL_UNLOCKS[level].map(recipeKey));
+
+function recipeLabelFor(key) {
+  return t('recipeLabel_' + key);
+}
+
+// Returns { a, b, op, answer, recipeKey } for a problem appropriate to this level.
 function coreProblem(level) {
   const recipe = pickWeightedRecipe(curriculumForLevel(level));
-  return genForRecipe(recipe);
+  return { ...genForRecipe(recipe), recipeKey: recipeKey(recipe) };
 }
 
 function wordProblemText(a, b, op) {
@@ -379,12 +417,12 @@ function wordProblemText(a, b, op) {
 
 function equationQuestion(level) {
   const p = coreProblem(level);
-  return { text: `${p.a} ${p.op} ${p.b} = ?`, answer: p.answer, a: p.a, b: p.b, op: p.op };
+  return { text: `${p.a} ${p.op} ${p.b} = ?`, answer: p.answer, a: p.a, b: p.b, op: p.op, recipeKey: p.recipeKey };
 }
 
 function wordProblemQuestion(level) {
   const p = coreProblem(level);
-  return { text: wordProblemText(p.a, p.b, p.op), answer: p.answer, a: p.a, b: p.b, op: p.op };
+  return { text: wordProblemText(p.a, p.b, p.op), answer: p.answer, a: p.a, b: p.b, op: p.op, recipeKey: p.recipeKey };
 }
 
 // 'easy' and 'hard' are both plain equations at the same level-driven

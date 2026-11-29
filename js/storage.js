@@ -37,7 +37,8 @@ function defaultSave() {
       easy: { correct: 0, wrong: 0 },
       medium: { correct: 0, wrong: 0 },
       hard: { correct: 0, wrong: 0 },
-      trainersBeaten: 0
+      trainersBeaten: 0,
+      byRecipe: {}   // { "<recipeKey>": { correct, wrong } } — see data.js recipeKey/recipeLabelFor
     }
   };
 }
@@ -65,6 +66,9 @@ function migrateSave(save) {
   if (save.stats.trainersBeaten === undefined) {
     save.stats.trainersBeaten = 0;
   }
+  if (!save.stats.byRecipe) {
+    save.stats.byRecipe = {};
+  }
   return save;
 }
 
@@ -78,5 +82,14 @@ function recordAnswer(tier, isCorrect) {
   if (!SAVE.stats[tier]) SAVE.stats[tier] = { correct: 0, wrong: 0 };
   if (isCorrect) SAVE.stats[tier].correct++;
   else SAVE.stats[tier].wrong++;
+  persist();
+}
+
+// Tracks accuracy per math skill (operation + digit count), so the Stats
+// screen can surface exactly which kind of problem is giving trouble.
+function recordRecipeStat(key, isCorrect) {
+  if (!SAVE.stats.byRecipe[key]) SAVE.stats.byRecipe[key] = { correct: 0, wrong: 0 };
+  if (isCorrect) SAVE.stats.byRecipe[key].correct++;
+  else SAVE.stats.byRecipe[key].wrong++;
   persist();
 }

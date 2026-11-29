@@ -99,7 +99,6 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 .rpg-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--panel-border); }
 .rpg-btn-primary { background: var(--accent); color: #fff; }
 .small-btn { padding: 6px 10px; font-size: 0.6em; }
-#btn-menu { padding: 12px 20px; font-size: 1em; }
 
 /* ---------- Config form ---------- */
 .field-row { display: flex; flex-direction: column; gap: 6px; font-size: 0.7em; }

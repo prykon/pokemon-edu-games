@@ -377,6 +377,19 @@ function openStatsMenu() {
   const totalAnswered = totalCorrect + totalWrong;
   const acc = totalAnswered ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
 
+  // Per math-skill accuracy (operation + digit count), worst-first, so it's
+  // obvious at a glance which kind of problem needs the most practice.
+  const recipeRows = ALL_RECIPE_KEYS
+    .map(key => {
+      const rec = s.byRecipe[key] || { correct: 0, wrong: 0 };
+      const total = rec.correct + rec.wrong;
+      return { key, correct: rec.correct, total, pct: total ? Math.round((rec.correct / total) * 100) : null };
+    })
+    .filter(r => r.total > 0)
+    .sort((a, b) => a.pct - b.pct)
+    .map(r => `<div class="stats-row"><span>${recipeLabelFor(r.key)}</span><span>${r.correct} / ${r.total} (${r.pct}%)</span></div>`)
+    .join('');
+
   openModal(`
     <h2>${t('statsBtn')}</h2>
     <div class="stats-row"><span>${t('trainersBeaten')}</span><span>${SAVE.stats.trainersBeaten}</span></div>
@@ -388,6 +401,8 @@ function openStatsMenu() {
     <div class="stats-row"><span>${t('easy')}</span><span>${s.easy.correct} / ${s.easy.correct + s.easy.wrong}</span></div>
     <div class="stats-row"><span>${t('medium')}</span><span>${s.medium.correct} / ${s.medium.correct + s.medium.wrong}</span></div>
     <div class="stats-row"><span>${t('hard')}</span><span>${s.hard.correct} / ${s.hard.correct + s.hard.wrong}</span></div>
+    <p class="npc-text" style="margin-top:10px;">${t('byMathSkill')}</p>
+    ${recipeRows || `<p class="npc-text">${t('noAttemptsYet')}</p>`}
 
     <button class="rpg-btn rpg-btn-primary" id="btn-stats-close" style="margin-top:14px;">${t('close')}</button>
   `);
