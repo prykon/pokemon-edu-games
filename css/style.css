@@ -34,8 +34,6 @@ html, body {
 #app {
   width: 100%;
   height: 100%;
-  max-width: 480px;
-  margin: 0 auto;
   background: var(--bg-dark);
   position: relative;
   display: flex;
@@ -57,8 +55,10 @@ html, body {
   border: 4px solid var(--panel-border);
   border-radius: 8px;
   box-shadow: 0 0 0 4px #fff inset;
-  margin: 16px;
+  margin: 16px auto;
   padding: 16px;
+  max-width: 560px;
+  width: 100%;
   flex: 1;
   overflow-y: auto;
   display: flex;
@@ -155,31 +155,47 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 .hp-bar-wrap.small { width: 120px; }
 .hp-bar-label { font-size: 0.8em; }
 
-.town-map {
+.town-body {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.town-map-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.town-map {
   display: grid;
-  width: 100%;
   position: relative;
+  --tile-size: 32px;
 }
 .tile {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1em;
+  font-size: calc(var(--tile-size) * 0.5);
 }
 .tile-grass { background: var(--grass); }
 .tile-grass.alt { background: var(--grass-dark); }
 .tile-tree { background: var(--grass); }
-.tile-tree::after { content: '🌳'; font-size: 1.4em; }
+.tile-tree::after { content: '🌳'; font-size: calc(var(--tile-size) * 0.7); }
 .tile-path { background: var(--path); }
 .tile-building { background: var(--path); }
-.tile-building::after { content: '🏠'; font-size: 1.6em; }
-.tile-npc .npc-emoji { font-size: 1.3em; }
-.tile-player .player-emoji { font-size: 1.3em; z-index: 5; filter: drop-shadow(1px 1px 0 #000); }
+.tile-building::after { content: '🏠'; font-size: calc(var(--tile-size) * 0.8); }
+.tile-npc .npc-emoji { font-size: calc(var(--tile-size) * 0.65); }
+.tile-player .player-emoji { font-size: calc(var(--tile-size) * 0.65); z-index: 5; filter: drop-shadow(1px 1px 0 #000); }
 .tile-defeated .npc-emoji { opacity: 0.4; }
 
-.dpad-wrap { display: flex; justify-content: center; padding: 10px; background: #0d150b; }
+.dpad-wrap { display: flex; align-items: center; justify-content: center; padding: 10px; background: #0d150b; flex-shrink: 0; }
 .dpad {
   display: grid;
   grid-template-columns: 48px 48px 48px;
@@ -282,3 +298,24 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 .modal-panel { margin: 24px; max-height: 80%; font-size: 0.75em; }
 .modal-panel h2 { font-size: 1em; }
 .stats-row { display: flex; justify-content: space-between; font-size: 0.9em; padding: 4px 0; border-bottom: 1px dashed #999; }
+
+/* ---------- Landscape / wide-screen layout ---------- */
+@media (orientation: landscape) {
+  .town-body { flex-direction: row; }
+  .dpad-wrap { flex: 0 0 auto; padding: 16px 24px; }
+
+  #screen-battle.active { flex-direction: row; }
+  .battle-field { flex: 1.3; }
+  .battle-box {
+    flex: 1;
+    max-width: 420px;
+    max-height: 100%;
+    border-top: none;
+    border-left: 4px solid var(--panel-border);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 420px) {
+  .dpad-btn { width: 40px; height: 40px; }
+  .dpad { grid-template-columns: 40px 40px 40px; grid-template-rows: 40px 40px 40px; }
+}

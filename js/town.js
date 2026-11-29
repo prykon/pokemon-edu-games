@@ -52,6 +52,31 @@ function renderTown() {
   }
 
   updateTownHud();
+  fitTownMap();
+}
+
+function fitTownMap() {
+  const wrap = document.getElementById('town-map-wrap');
+  const map = document.getElementById('town-map');
+  if (!wrap || !map) return;
+
+  const availW = wrap.clientWidth;
+  const availH = wrap.clientHeight;
+  if (!availW || !availH) return;
+
+  const ratio = MAP_COLS / MAP_ROWS;
+  let w, h;
+  if (availW / availH > ratio) {
+    h = availH;
+    w = h * ratio;
+  } else {
+    w = availW;
+    h = w / ratio;
+  }
+
+  map.style.width = Math.floor(w) + 'px';
+  map.style.height = Math.floor(h) + 'px';
+  map.style.setProperty('--tile-size', (w / MAP_COLS) + 'px');
 }
 
 function updateTownHud() {
@@ -162,6 +187,9 @@ function setupTownControls() {
   });
 
   document.getElementById('btn-menu').addEventListener('click', openPauseMenu);
+
+  window.addEventListener('resize', fitTownMap);
+  window.addEventListener('orientationchange', () => setTimeout(fitTownMap, 100));
 }
 
 function openPauseMenu() {
