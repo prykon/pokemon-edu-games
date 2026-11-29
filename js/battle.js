@@ -1,0 +1,174 @@
+let currentBattle = null;
+
+function startBattle(trainer) {
+  const oppBase = CREATURES[trainer.creature];
+  currentBattle = {
+    trainer,
+    opponent: { name: oppBase.name, type: oppBase.type, emoji: oppBase.emoji, maxHp: trainer.maxHp, hp: trainer.maxHp }
+  };
+  showScreen('screen-battle');
+  renderBattleField();
+  showMoveSelection();
+}
+
+function renderBattleField() {
+  const player = SAVE.game.creature;
+  const opp = currentBattle.opponent;
+
+  document.getElementById('battle-opp-name').textContent = opp.name;
+  document.getElementById('battle-opp-sprite').textContent = opp.emoji;
+  setHpBar(document.getElementById('battle-opp-hp-fill'), opp.hp, opp.maxHp);
+
+  document.getElementById('battle-player-name').textContent = player.name;
+  document.getElementById('battle-player-sprite').textContent = player.emoji;
+  setHpBar(document.getElementById('battle-player-hp-fill'), player.hp, player.maxHp);
+}
+
+function showMoveSelection() {
+  document.getElementById('battle-question').hidden = true;
+  document.getElementById('battle-message').textContent = t('chooseMove');
+
+  const movesEl = document.getElementById('battle-moves');
+  movesEl.hidden = false;
+  movesEl.innerHTML = '';
+
+  const tiers = [
+    { key: 'easy', label: t('moveEasy') },
+    { key: 'medium', label: t('moveMedium') },
+    { key: 'hard', label: t('moveHard') }
+  ];
+
+  tiers.forEach(tier => {
+    const range = MOVE_TIERS[tier.key].correctDmg;
+    const btn = document.createElement('button');
+    btn.className = `move-btn tier-${tier.key}`;
+    btn.innerHTML = `<span>${tier.label}</span><span>${t('moveDesc', { min: range[0], max: range[1] })}</span>`;
+    btn.onclick = () => selectMove(tier.key);
+    movesEl.appendChild(btn);
+  });
+}
+
+function selectMove(tier) {
+  const question = generateQuestion(tier, SAVE.profile.age);
+  currentBattle.pendingTier = tier;
+  currentBattle.pendingQuestion = question;
+
+  document.getElementById('battle-moves').hidden = true;
+  document.getElementById('battle-message').textContent = t('answerQuestion');
+
+  const qEl = document.getElementById('battle-question');
+  qEl.hidden = false;
+  document.getElementById('question-text').textContent = question.text;
+
+  const choicesEl = document.getElementById('question-choices');
+  choicesEl.innerHTML = '';
+  question.choices.forEach(choice => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-answer-btn';
+    btn.textContent = choice;
+    btn.onclick = () => selectAnswer(choice, btn);
+    choicesEl.appendChild(btn);
+  });
+}
+
+function selectAnswer(chosenValue, btnEl) {
+  const { pendingTier: tier, pendingQuestion: question, opponent } = currentBattle;
+  const player = SAVE.game.creature;
+  const isCorrect = chosenValue === question.answer;
+
+  document.querySelectorAll('.choice-answer-btn').forEach(b => {
+    b.disabled = true;
+    if (Number(b.textContent) === question.answer) b.classList.add('correct');
+  });
+  if (!isCorrect) btnEl.classList.add('wrong');
+
+  recordAnswer(tier, isCorrect);
+
+  let message;
+  if (isCorrect) {
+    const range = MOVE_TIERS[tier].correctDmg;
+    const base = randInt(range[0], range[1]);
+    const { mult, label } = typeMultiplier(player.type, opponent.type);
+    const dmg = Math.round(base * mult);
+    opponent.hp = Math.max(0, opponent.hp - dmg);
+    message = t('correctMsg', { creature1: opponent.name, creature2: player.name, dmg });
+    if (label === 'super') message += t('superEffective');
+    if (label === 'weak') message += t('notVeryEffective');
+  } else {
+    const range = MOVE_TIERS[tier].wrongDmg;
+    const dmg = randInt(range[0], range[1]);
+    player.hp = Math.max(0, player.hp - dmg);
+    message = t('wrongMsg', { creature2: player.name, dmg });
+  }
+
+  persist();
+  renderBattleField();
+  document.getElementById('battle-message').textContent = message;
+
+  const movesEl = document.getElementById('battle-moves');
+  movesEl.hidden = false;
+  movesEl.innerHTML = `<button class="rpg-btn rpg-btn-primary" id="btn-battle-continue">${t('next')}</button>`;
+  document.getElementById('btn-battle-continue').onclick = proceedAfterAnswer;
+}
+
+function proceedAfterAnswer() {
+  const { opponent, trainer } = currentBattle;
+  const player = SAVE.game.creature;
+
+  if (opponent.hp <= 0) {
+    handleVictory();
+  } else if (player.hp <= 0) {
+    handleDefeat();
+  } else {
+    showMoveSelection();
+  }
+}
+
+function handleVictory() {
+  const { trainer, opponent } = currentBattle;
+  const player = SAVE.game.creature;
+
+  if (!SAVE.game.defeatedTrainers.includes(trainer.id)) {
+    SAVE.game.defeatedTrainers.push(trainer.id);
+  }
+  player.maxHp += 5;
+  player.hp = Math.min(player.maxHp, player.hp + 10);
+  persist();
+
+  let message = t('opponentFainted', { creature: opponent.name, trainer: trainer.name }) +
+    '<br><br>' + t('trainerVictoryTown', { trainer: trainer.name });
+
+  if (SAVE.game.defeatedTrainers.length >= TRAINERS.length) {
+    message += '<br><br>' + t('allTrainersDefeated');
+  }
+
+  document.getElementById('battle-question').hidden = true;
+  document.getElementById('battle-message').innerHTML = message;
+  const movesEl = document.getElementById('battle-moves');
+  movesEl.hidden = false;
+  movesEl.innerHTML = `<button class="rpg-btn rpg-btn-primary" id="btn-battle-end">${t('victoryContinue')}</button>`;
+  document.getElementById('btn-battle-end').onclick = () => {
+    currentBattle = null;
+    showScreen('screen-town');
+    renderTown();
+  };
+}
+
+function handleDefeat() {
+  const { opponent } = currentBattle;
+  const player = SAVE.game.creature;
+
+  document.getElementById('battle-question').hidden = true;
+  document.getElementById('battle-message').textContent = t('playerFainted', { creature: player.name });
+  const movesEl = document.getElementById('battle-moves');
+  movesEl.hidden = false;
+  movesEl.innerHTML = `<button class="rpg-btn rpg-btn-primary" id="btn-battle-end">${t('defeatContinue')}</button>`;
+  document.getElementById('btn-battle-end').onclick = () => {
+    player.hp = player.maxHp;
+    SAVE.game.position = { x: HEALER_POS.x, y: Math.min(MAP_ROWS - 2, HEALER_POS.y + 1) };
+    persist();
+    currentBattle = null;
+    showScreen('screen-town');
+    renderTown();
+  };
+}

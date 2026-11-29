@@ -1,0 +1,198 @@
+let configChoice = { lang: 'en', gender: 'boy' };
+
+function initTitleScreen() {
+  setLang(SAVE.profile.lang || 'en');
+  applyStaticTranslations();
+
+  const continueBtn = document.getElementById('btn-continue');
+  if (SAVE.game.started) {
+    continueBtn.hidden = false;
+  } else {
+    continueBtn.hidden = true;
+  }
+
+  showScreen('screen-title');
+}
+
+function resetConfigForm() {
+  configChoice = { lang: currentLang, gender: 'boy' };
+
+  document.querySelectorAll('#lang-group .choice-btn').forEach(b => {
+    b.classList.toggle('selected', b.getAttribute('data-value') === configChoice.lang);
+  });
+  document.querySelectorAll('#gender-group .choice-btn').forEach(b => {
+    b.classList.toggle('selected', b.getAttribute('data-value') === configChoice.gender);
+  });
+  document.getElementById('input-name').value = SAVE.profile.name || '';
+  document.getElementById('input-age').value = SAVE.profile.age || 8;
+  document.getElementById('config-error').hidden = true;
+}
+
+function setupConfigScreen() {
+  document.querySelectorAll('#lang-group .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      configChoice.lang = btn.getAttribute('data-value');
+      document.querySelectorAll('#lang-group .choice-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      setLang(configChoice.lang);
+      applyStaticTranslations();
+    });
+  });
+
+  document.querySelectorAll('#gender-group .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      configChoice.gender = btn.getAttribute('data-value');
+      document.querySelectorAll('#gender-group .choice-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+  });
+
+  document.getElementById('btn-config-next').addEventListener('click', () => {
+    const name = document.getElementById('input-name').value.trim();
+    const age = parseInt(document.getElementById('input-age').value, 10);
+    const errEl = document.getElementById('config-error');
+
+    if (!name) {
+      errEl.textContent = t('errorName');
+      errEl.hidden = false;
+      return;
+    }
+    if (!age || age < 4 || age > 16) {
+      errEl.textContent = t('errorAge');
+      errEl.hidden = false;
+      return;
+    }
+    errEl.hidden = true;
+
+    SAVE.profile.name = name;
+    SAVE.profile.age = age;
+    SAVE.profile.gender = configChoice.gender;
+    SAVE.profile.lang = configChoice.lang;
+    setLang(configChoice.lang);
+    persist();
+    applyStaticTranslations();
+
+    renderStarterScreen();
+    showScreen('screen-starter');
+  });
+}
+
+let selectedStarterId = null;
+
+function renderStarterScreen() {
+  selectedStarterId = null;
+  applyStaticTranslations();
+  document.getElementById('screen-starter').querySelector('h2').textContent = t('starterTitle');
+  const subEl = document.getElementById('screen-starter').querySelector('.npc-text');
+  subEl.textContent = t('starterSub', { name: SAVE.profile.name });
+
+  const container = document.getElementById('starter-cards');
+  container.innerHTML = '';
+
+  STARTER_IDS.forEach(id => {
+    const c = CREATURES[id];
+    const card = document.createElement('div');
+    card.className = 'starter-card';
+    card.innerHTML = `
+      <div class="emoji">${c.emoji}</div>
+      <div class="info">
+        <strong>${c.name}</strong>
+        <span class="type-badge" style="background:${TYPE_COLORS[c.type]}">${t(c.type) || c.type}</span>
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      selectedStarterId = id;
+      container.querySelectorAll('.starter-card').forEach(el => el.classList.remove('selected'));
+      card.classList.add('selected');
+      renderStarterConfirmButton();
+    });
+    container.appendChild(card);
+  });
+
+  renderStarterConfirmButton();
+}
+
+function renderStarterConfirmButton() {
+  let btn = document.getElementById('btn-confirm-starter');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'btn-confirm-starter';
+    btn.className = 'rpg-btn rpg-btn-primary';
+    document.getElementById('screen-starter').querySelector('.panel').appendChild(btn);
+  }
+  if (selectedStarterId) {
+    const c = CREATURES[selectedStarterId];
+    btn.hidden = false;
+    btn.textContent = t('chooseThisOne', { creature: c.name });
+    btn.onclick = () => confirmStarter(selectedStarterId);
+  } else {
+    btn.hidden = true;
+  }
+}
+
+function confirmStarter(id) {
+  const base = CREATURES[id];
+  SAVE.game.starterId = id;
+  SAVE.game.creature = {
+    id: base.id,
+    name: base.name,
+    type: base.type,
+    emoji: base.emoji,
+    maxHp: 100,
+    hp: 100,
+    level: 1
+  };
+  SAVE.game.position = { ...SPAWN_POS };
+  SAVE.game.defeatedTrainers = [];
+  SAVE.game.started = true;
+  persist();
+
+  showTownIntroThenEnter(base.name);
+}
+
+function showTownIntroThenEnter(creatureName) {
+  openModal(`
+    <p class="npc-text">${t('confirmStarter', { creature: creatureName })}</p>
+    <button class="rpg-btn rpg-btn-primary" id="modal-close-btn">${t('close')}</button>
+  `);
+  document.getElementById('modal-close-btn').onclick = () => {
+    closeModal();
+    showScreen('screen-town');
+    renderTown();
+  };
+}
+
+function setupTitleScreen() {
+  document.getElementById('btn-continue').addEventListener('click', () => {
+    showScreen('screen-town');
+    renderTown();
+  });
+
+  document.getElementById('btn-newgame').addEventListener('click', () => {
+    if (SAVE.game.started) {
+      openModal(`
+        <p class="npc-text">${t('resetConfirm')}</p>
+        <button class="rpg-btn rpg-btn-primary" id="btn-ng-yes">${t('yes')}</button>
+        <button class="rpg-btn" id="btn-ng-no">${t('no')}</button>
+      `);
+      document.getElementById('btn-ng-yes').onclick = () => {
+        closeModal();
+        SAVE = defaultSave();
+        persist();
+        resetConfigForm();
+        showScreen('screen-config');
+      };
+      document.getElementById('btn-ng-no').onclick = closeModal;
+    } else {
+      resetConfigForm();
+      showScreen('screen-config');
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initTitleScreen();
+  setupTitleScreen();
+  setupConfigScreen();
+  setupTownControls();
+});

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Monster Quest</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- TITLE SCREEN -->
+  <section id="screen-title" class="screen">
+    <div class="panel title-panel">
+      <h1 class="game-logo">MONSTER<br>QUEST</h1>
+      <div class="title-buttons">
+        <button id="btn-continue" class="rpg-btn" hidden data-i18n="continue">Continue</button>
+        <button id="btn-newgame" class="rpg-btn" data-i18n="newGame">New Game</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIG SCREEN -->
+  <section id="screen-config" class="screen">
+    <div class="panel">
+      <h2 data-i18n="configTitle">Create your character</h2>
+
+      <div class="field-row">
+        <label data-i18n="language">Language</label>
+        <div class="choice-group" id="lang-group">
+          <button class="choice-btn" data-value="en">English</button>
+          <button class="choice-btn" data-value="es">Español</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label data-i18n="yourName">Your name</label>
+        <input type="text" id="input-name" maxlength="12" autocomplete="off">
+      </div>
+
+      <div class="field-row">
+        <label data-i18n="chooseGender">Character</label>
+        <div class="choice-group" id="gender-group">
+          <button class="choice-btn" data-value="boy">👦 <span data-i18n="boy">Boy</span></button>
+          <button class="choice-btn" data-value="girl">👧 <span data-i18n="girl">Girl</span></button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label data-i18n="yourAge">Your age</label>
+        <input type="number" id="input-age" min="4" max="16" value="8">
+      </div>
+
+      <div class="field-row error-row" id="config-error" hidden></div>
+
+      <button id="btn-config-next" class="rpg-btn rpg-btn-primary" data-i18n="next">Next</button>
+    </div>
+  </section>
+
+  <!-- STARTER SELECT SCREEN -->
+  <section id="screen-starter" class="screen">
+    <div class="panel">
+      <h2 data-i18n="starterTitle">Professor Sol: Choose your partner!</h2>
+      <p class="npc-text" data-i18n="starterSub">Every great adventure begins with a loyal partner. Pick wisely.</p>
+      <div class="starter-cards" id="starter-cards"></div>
+    </div>
+  </section>
+
+  <!-- TOWN SCREEN -->
+  <section id="screen-town" class="screen">
+    <div class="town-hud">
+      <div class="hud-left">
+        <span id="hud-player-name"></span>
+        <span id="hud-creature-name"></span>
+        <div class="hp-bar-wrap small">
+          <div class="hp-bar-label">HP</div>
+          <div class="hp-bar"><div class="hp-fill" id="hud-hp-fill"></div></div>
+        </div>
+      </div>
+      <button id="btn-menu" class="rpg-btn small-btn" data-i18n="menu">Menu</button>
+    </div>
+
+    <div id="town-map" class="town-map"></div>
+
+    <div class="dpad-wrap">
+      <div class="dpad">
+        <button class="dpad-btn dpad-up" data-dir="up">▲</button>
+        <button class="dpad-btn dpad-left" data-dir="left">◀</button>
+        <button class="dpad-btn dpad-action" id="btn-interact" data-i18n="talk">A</button>
+        <button class="dpad-btn dpad-right" data-dir="right">▶</button>
+        <button class="dpad-btn dpad-down" data-dir="down">▼</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BATTLE SCREEN -->
+  <section id="screen-battle" class="screen">
+    <div class="battle-field">
+      <div class="battle-opponent">
+        <div class="battle-name-plate">
+          <span id="battle-opp-name"></span>
+          <div class="hp-bar-wrap">
+            <div class="hp-bar"><div class="hp-fill" id="battle-opp-hp-fill"></div></div>
+          </div>
+        </div>
+        <div class="creature-sprite" id="battle-opp-sprite"></div>
+      </div>
+
+      <div class="battle-player">
+        <div class="creature-sprite" id="battle-player-sprite"></div>
+        <div class="battle-name-plate">
+          <span id="battle-player-name"></span>
+          <div class="hp-bar-wrap">
+            <div class="hp-bar"><div class="hp-fill" id="battle-player-hp-fill"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="battle-box" id="battle-box">
+      <div class="battle-message" id="battle-message"></div>
+      <div class="battle-moves" id="battle-moves"></div>
+      <div class="battle-question" id="battle-question" hidden>
+        <div class="question-text" id="question-text"></div>
+        <div class="question-choices" id="question-choices"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAUSE / STATS MODAL -->
+  <div id="modal-overlay" class="modal-overlay" hidden>
+    <div class="panel modal-panel" id="modal-panel"></div>
+  </div>
+
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/town.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
