@@ -1,5 +1,25 @@
 let currentBattle = null;
 
+const HIT_SFX = new Audio('assets/audio/hit.mp3');
+
+// Shakes the hit creature and pulses it red, and plays the hit sound.
+// Removing then re-adding the class (with a reflow in between) is what lets
+// this replay on back-to-back hits instead of only animating once.
+function playHitEffect(who) {
+  const sprite = document.getElementById(who === 'opponent' ? 'battle-opp-sprite' : 'battle-player-sprite');
+  sprite.classList.remove('hit-flash');
+  void sprite.offsetWidth;
+  sprite.classList.add('hit-flash');
+  sprite.addEventListener('animationend', () => sprite.classList.remove('hit-flash'), { once: true });
+
+  const volume = SAVE.settings.sfxVolume;
+  if (volume > 0) {
+    HIT_SFX.volume = volume;
+    HIT_SFX.currentTime = 0;
+    HIT_SFX.play().catch(() => {});
+  }
+}
+
 function startBattle(trainer) {
   const oppBase = CREATURES[trainer.creature];
   currentBattle = {
@@ -142,6 +162,7 @@ function submitAnswer(chosenValue) {
 
   persist();
   renderBattleField();
+  playHitEffect(isCorrect ? 'opponent' : 'player');
   document.getElementById('battle-message').textContent = message;
 
   const movesEl = document.getElementById('battle-moves');
@@ -166,6 +187,8 @@ function proceedAfterAnswer() {
 function handleVictory() {
   const { trainer, opponent } = currentBattle;
   const player = SAVE.game.creature;
+
+  playBgm(BGM_VICTORY);
 
   if (!SAVE.game.defeatedTrainers.includes(trainer.id)) {
     SAVE.game.defeatedTrainers.push(trainer.id);
@@ -196,6 +219,8 @@ function handleVictory() {
 function handleDefeat() {
   const { opponent } = currentBattle;
   const player = SAVE.game.creature;
+
+  playBgm(null);
 
   document.getElementById('battle-question').hidden = true;
   document.getElementById('battle-message').textContent = t('playerFainted', { creature: player.name });

@@ -112,6 +112,13 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
   border-radius: 6px;
   background: #fff;
 }
+.field-row input[type="range"] {
+  padding: 0;
+  border: none;
+  background: none;
+  width: 100%;
+  accent-color: var(--accent);
+}
 .choice-group { display: flex; gap: 8px; }
 .choice-btn {
   flex: 1;
@@ -170,6 +177,7 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
   gap: 8px;
 }
 .hud-left { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.hud-buttons { display: flex; gap: 6px; }
 .hp-bar-wrap.small { width: 120px; }
 .hp-bar-label { font-size: 0.8em; }
 
@@ -248,6 +256,32 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 }
 #battle-player-sprite { transform: scaleX(-1); }
 #battle-opp-sprite { transform: translateY(25%); }
+
+/* Hit reaction: a shake plus a pulsing red glow, played on whichever
+   creature just took damage. Each sprite has its own keyframes so the
+   shake can be layered on top of its permanent base transform (the
+   opponent's vertical offset, the player's horizontal mirror) instead of
+   clobbering it. */
+@keyframes opp-hit {
+  0%, 100% { transform: translateY(25%) translateX(0); filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)); }
+  15% { transform: translateY(25%) translateX(-10px); filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)) drop-shadow(0 0 2px #ff0000) drop-shadow(0 0 6px #ff0000) drop-shadow(0 0 10px #ff0000) drop-shadow(0 0 14px #ff0000) brightness(1.5) saturate(1.8); }
+  30% { transform: translateY(25%) translateX(10px); }
+  45% { transform: translateY(25%) translateX(-8px); }
+  60% { transform: translateY(25%) translateX(8px); filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)) drop-shadow(0 0 2px #ff0000) drop-shadow(0 0 6px #ff0000) drop-shadow(0 0 10px #ff0000) drop-shadow(0 0 14px #ff0000) brightness(1.5) saturate(1.8); }
+  75% { transform: translateY(25%) translateX(-4px); }
+  90% { transform: translateY(25%) translateX(4px); }
+}
+@keyframes player-hit {
+  0%, 100% { transform: scaleX(-1) translateX(0); filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)); }
+  15% { transform: scaleX(-1) translateX(-10px); filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)) drop-shadow(0 0 2px #ff0000) drop-shadow(0 0 6px #ff0000) drop-shadow(0 0 10px #ff0000) drop-shadow(0 0 14px #ff0000) brightness(1.5) saturate(1.8); }
+  30% { transform: scaleX(-1) translateX(10px); }
+  45% { transform: scaleX(-1) translateX(-8px); }
+  60% { transform: scaleX(-1) translateX(8px); filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3)) drop-shadow(0 0 2px #ff0000) drop-shadow(0 0 6px #ff0000) drop-shadow(0 0 10px #ff0000) drop-shadow(0 0 14px #ff0000) brightness(1.5) saturate(1.8); }
+  75% { transform: scaleX(-1) translateX(-4px); }
+  90% { transform: scaleX(-1) translateX(4px); }
+}
+#battle-opp-sprite.hit-flash { animation: opp-hit 0.5s ease-in-out; }
+#battle-player-sprite.hit-flash { animation: player-hit 0.5s ease-in-out; }
 .battle-name-plate {
   background: #fdf6e3;
   border: 4px solid var(--panel-border);

@@ -259,6 +259,7 @@ function setupTownControls() {
   });
 
   document.getElementById('btn-menu').addEventListener('click', openPauseMenu);
+  document.getElementById('btn-stats').addEventListener('click', openStatsMenu);
 
   window.addEventListener('resize', updateCamera);
   window.addEventListener('orientationchange', () => setTimeout(updateCamera, 100));
@@ -335,7 +336,7 @@ function tapInteractAt(clientX, clientY) {
   }
 }
 
-function openPauseMenu() {
+function openStatsMenu() {
   const s = SAVE.stats;
   const totalCorrect = s.easy.correct + s.medium.correct + s.hard.correct;
   const totalWrong = s.easy.wrong + s.medium.wrong + s.hard.wrong;
@@ -343,7 +344,7 @@ function openPauseMenu() {
   const acc = totalAnswered ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
 
   openModal(`
-    <h2>${t('pauseTitle')}</h2>
+    <h2>${t('statsBtn')}</h2>
     <div class="stats-row"><span>${t('trainersBeaten')}</span><span>${SAVE.game.defeatedTrainers.length} / ${TRAINERS.length}</span></div>
     <h2 style="margin-top:14px;">${t('statsTitle')}</h2>
     <div class="stats-row"><span>${t('totalCorrect')}</span><span>${totalCorrect}</span></div>
@@ -354,12 +355,32 @@ function openPauseMenu() {
     <div class="stats-row"><span>${t('medium')}</span><span>${s.medium.correct} / ${s.medium.correct + s.medium.wrong}</span></div>
     <div class="stats-row"><span>${t('hard')}</span><span>${s.hard.correct} / ${s.hard.correct + s.hard.wrong}</span></div>
 
-    <div class="field-row" style="margin-top:14px;">
+    <button class="rpg-btn rpg-btn-primary" id="btn-stats-close" style="margin-top:14px;">${t('close')}</button>
+  `);
+
+  document.getElementById('btn-stats-close').onclick = closeModal;
+}
+
+function openPauseMenu() {
+  openModal(`
+    <h2>${t('pauseTitle')}</h2>
+
+    <div class="field-row">
       <label>${t('changeLanguage')}</label>
       <div class="choice-group">
         <button class="choice-btn ${currentLang === 'en' ? 'selected' : ''}" id="pause-lang-en">English</button>
         <button class="choice-btn ${currentLang === 'es' ? 'selected' : ''}" id="pause-lang-es">Español</button>
       </div>
+    </div>
+
+    <div class="field-row" style="margin-top:14px;">
+      <label>${t('sfxVolumeLabel')}</label>
+      <input type="range" id="pause-sfx-volume" min="0" max="100" step="5" value="${Math.round(SAVE.settings.sfxVolume * 100)}">
+    </div>
+
+    <div class="field-row">
+      <label>${t('musicVolumeLabel')}</label>
+      <input type="range" id="pause-music-volume" min="0" max="100" step="5" value="${Math.round(SAVE.settings.musicVolume * 100)}">
     </div>
 
     <div class="field-row">
@@ -387,6 +408,15 @@ function openPauseMenu() {
   `);
 
   document.getElementById('btn-resume').onclick = closeModal;
+  document.getElementById('pause-sfx-volume').addEventListener('input', (e) => {
+    SAVE.settings.sfxVolume = Number(e.target.value) / 100;
+    persist();
+  });
+  document.getElementById('pause-music-volume').addEventListener('input', (e) => {
+    SAVE.settings.musicVolume = Number(e.target.value) / 100;
+    persist();
+    applyMusicVolume();
+  });
   document.getElementById('pause-lang-en').onclick = () => { switchLanguage('en'); openPauseMenu(); };
   document.getElementById('pause-lang-es').onclick = () => { switchLanguage('es'); openPauseMenu(); };
 

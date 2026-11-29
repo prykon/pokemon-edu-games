@@ -26,7 +26,7 @@ function clearSave() {
 function defaultSave() {
   return {
     profile: { name: '', gender: 'boy', age: 8, lang: 'en' },
-    settings: { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits },
+    settings: { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits, sfxVolume: 1, musicVolume: 1 },
     game: {
       starterId: null,
       creature: null,   // { id, name, type, sprite, maxHp, hp, level }
@@ -52,7 +52,13 @@ function migrateSave(save) {
     creature.name = base.name;
   }
   if (!save.settings) {
-    save.settings = { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits };
+    save.settings = { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits, sfxVolume: 1, musicVolume: 1 };
+  }
+  if (save.settings.sfxVolume === undefined) {
+    save.settings.sfxVolume = 1;
+  }
+  if (save.settings.musicVolume === undefined) {
+    save.settings.musicVolume = 1;
   }
   return save;
 }

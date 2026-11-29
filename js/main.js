@@ -107,7 +107,7 @@ function setupConfigScreen() {
     SAVE.profile.age = age;
     SAVE.profile.gender = configChoice.gender;
     SAVE.profile.lang = configChoice.lang;
-    SAVE.settings = { mathOps: [...configChoice.mathOps], digits: configChoice.digits };
+    SAVE.settings = { mathOps: [...configChoice.mathOps], digits: configChoice.digits, sfxVolume: SAVE.settings.sfxVolume, musicVolume: SAVE.settings.musicVolume };
     setLang(configChoice.lang);
     persist();
     applyStaticTranslations();
