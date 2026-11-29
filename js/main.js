@@ -94,7 +94,7 @@ function renderStarterScreen() {
     const card = document.createElement('div');
     card.className = 'starter-card';
     card.innerHTML = `
-      <div class="emoji">${c.emoji}</div>
+      <img class="sprite" src="${c.sprite}" alt="${c.name}">
       <div class="info">
         <strong>${c.name}</strong>
         <span class="type-badge" style="background:${TYPE_COLORS[c.type]}">${t(c.type) || c.type}</span>
@@ -137,7 +137,7 @@ function confirmStarter(id) {
     id: base.id,
     name: base.name,
     type: base.type,
-    emoji: base.emoji,
+    sprite: base.sprite,
     maxHp: 100,
     hp: 100,
     level: 1

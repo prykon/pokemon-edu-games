@@ -4,7 +4,7 @@ function startBattle(trainer) {
   const oppBase = CREATURES[trainer.creature];
   currentBattle = {
     trainer,
-    opponent: { name: oppBase.name, type: oppBase.type, emoji: oppBase.emoji, maxHp: trainer.maxHp, hp: trainer.maxHp }
+    opponent: { name: oppBase.name, type: oppBase.type, sprite: oppBase.sprite, maxHp: trainer.maxHp, hp: trainer.maxHp }
   };
   showScreen('screen-battle');
   renderBattleField();
@@ -16,11 +16,11 @@ function renderBattleField() {
   const opp = currentBattle.opponent;
 
   document.getElementById('battle-opp-name').textContent = opp.name;
-  document.getElementById('battle-opp-sprite').textContent = opp.emoji;
+  document.getElementById('battle-opp-sprite').src = opp.sprite;
   setHpBar(document.getElementById('battle-opp-hp-fill'), opp.hp, opp.maxHp);
 
   document.getElementById('battle-player-name').textContent = player.name;
-  document.getElementById('battle-player-sprite').textContent = player.emoji;
+  document.getElementById('battle-player-sprite').src = player.sprite;
   setHpBar(document.getElementById('battle-player-hp-fill'), player.hp, player.maxHp);
 }
 

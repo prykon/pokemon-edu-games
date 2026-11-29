@@ -28,7 +28,7 @@ function defaultSave() {
     profile: { name: '', gender: 'boy', age: 8, lang: 'en' },
     game: {
       starterId: null,
-      creature: null,   // { id, name, type, emoji, maxHp, hp, level }
+      creature: null,   // { id, name, type, sprite, maxHp, hp, level }
       position: { ...SPAWN_POS },
       defeatedTrainers: [],
       started: false

@@ -26,28 +26,28 @@ function typeMultiplier(attackerType, defenderType) {
 
 // ---------- Creatures ----------
 const CREATURES = {
-  flamepup:   { id: 'flamepup',   name: 'Flamepup',   type: 'fire',     emoji: '🐶🔥' },
-  aquabble:   { id: 'aquabble',   name: 'Aquabble',   type: 'water',    emoji: '🐢💧' },
-  leaflin:    { id: 'leaflin',    name: 'Leaflin',    type: 'grass',    emoji: '🦎🌿' },
-  sparkit:    { id: 'sparkit',    name: 'Sparkit',    type: 'electric', emoji: '🐿️⚡' },
-  cindertail: { id: 'cindertail', name: 'Cindertail', type: 'fire',     emoji: '🦊🔥' },
-  mossling:   { id: 'mossling',   name: 'Mossling',   type: 'grass',    emoji: '🐸🌱' },
-  boulderox:  { id: 'boulderox',  name: 'Boulderox',  type: 'rock',     emoji: '🐂🪨' },
-  glowfin:    { id: 'glowfin',    name: 'Glowfin',    type: 'water',    emoji: '🐟✨' },
-  breezel:    { id: 'breezel',    name: 'Breezel',    type: 'normal',   emoji: '🐦🍃' }
+  bulbasaur: { id: 'bulbasaur', name: 'Bulbasaur', type: 'grass',    sprite: 'assets/sprites/bulbasaur.png' },
+  charmander:{ id: 'charmander',name: 'Charmander',type: 'fire',     sprite: 'assets/sprites/charmander.png' },
+  squirtle:  { id: 'squirtle',  name: 'Squirtle',  type: 'water',    sprite: 'assets/sprites/squirtle.png' },
+  pikachu:   { id: 'pikachu',   name: 'Pikachu',   type: 'electric', sprite: 'assets/sprites/pikachu.png' },
+  growlithe: { id: 'growlithe', name: 'Growlithe', type: 'fire',     sprite: 'assets/sprites/growlithe.png' },
+  oddish:    { id: 'oddish',    name: 'Oddish',    type: 'grass',    sprite: 'assets/sprites/oddish.png' },
+  geodude:   { id: 'geodude',   name: 'Geodude',   type: 'rock',     sprite: 'assets/sprites/geodude.png' },
+  psyduck:   { id: 'psyduck',   name: 'Psyduck',   type: 'water',    sprite: 'assets/sprites/psyduck.png' },
+  eevee:     { id: 'eevee',     name: 'Eevee',     type: 'normal',   sprite: 'assets/sprites/eevee.png' }
 };
 
-const STARTER_IDS = ['flamepup', 'aquabble', 'leaflin'];
+const STARTER_IDS = ['charmander', 'squirtle', 'bulbasaur'];
 
 // ---------- Trainers ----------
 // pos: {x,y} on the town grid
 const TRAINERS = [
-  { id: 't1', name: 'Mika',  creature: 'sparkit',   maxHp: 60,  pos: { x: 6, y: 1 } },
-  { id: 't2', name: 'Leo',   creature: 'cindertail',maxHp: 75,  pos: { x: 2, y: 2 } },
-  { id: 't3', name: 'Ana',   creature: 'mossling',  maxHp: 90,  pos: { x: 1, y: 5 } },
-  { id: 't4', name: 'Rocky', creature: 'boulderox', maxHp: 110, pos: { x: 7, y: 5 } },
-  { id: 't5', name: 'Nova',  creature: 'glowfin',   maxHp: 130, pos: { x: 8, y: 3 } },
-  { id: 't6', name: 'Champion Dex', creature: 'breezel', maxHp: 160, pos: { x: 5, y: 7 } }
+  { id: 't1', name: 'Mika',  creature: 'pikachu',   maxHp: 60,  pos: { x: 6, y: 1 } },
+  { id: 't2', name: 'Leo',   creature: 'growlithe', maxHp: 75,  pos: { x: 2, y: 2 } },
+  { id: 't3', name: 'Ana',   creature: 'oddish',    maxHp: 90,  pos: { x: 1, y: 5 } },
+  { id: 't4', name: 'Rocky', creature: 'geodude',   maxHp: 110, pos: { x: 7, y: 5 } },
+  { id: 't5', name: 'Nova',  creature: 'psyduck',   maxHp: 130, pos: { x: 8, y: 3 } },
+  { id: 't6', name: 'Champion Dex', creature: 'eevee', maxHp: 160, pos: { x: 5, y: 7 } }
 ];
 
 const HEALER_POS = { x: 1, y: 3 };
