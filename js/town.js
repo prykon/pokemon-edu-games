@@ -1,7 +1,3 @@
-const TRAINER_EMOJI = {
-  t1: '🎀', t2: '🧢', t3: '👩‍🌾', t4: '🧔', t5: '🧜‍♀️', t6: '🏆'
-};
-
 let facing = 'down';
 
 function getTrainerAt(x, y) {
@@ -33,10 +29,11 @@ function renderTown() {
         const defeated = SAVE.game.defeatedTrainers.includes(trainer.id);
         cell.classList.add('tile-npc');
         if (defeated) cell.classList.add('tile-defeated');
-        const span = document.createElement('span');
-        span.className = 'npc-emoji';
-        span.textContent = TRAINER_EMOJI[trainer.id] || '🧑';
-        cell.appendChild(span);
+        const img = document.createElement('img');
+        img.className = 'npc-sprite';
+        img.src = CREATURES[trainer.creature].sprite;
+        img.alt = CREATURES[trainer.creature].name;
+        cell.appendChild(img);
       }
 
       if (SAVE.game.position.x === x && SAVE.game.position.y === y) {
@@ -214,8 +211,28 @@ function openPauseMenu() {
     <div class="field-row" style="margin-top:14px;">
       <label>${t('changeLanguage')}</label>
       <div class="choice-group">
-        <button class="choice-btn" id="pause-lang-en">English</button>
-        <button class="choice-btn" id="pause-lang-es">Español</button>
+        <button class="choice-btn ${currentLang === 'en' ? 'selected' : ''}" id="pause-lang-en">English</button>
+        <button class="choice-btn ${currentLang === 'es' ? 'selected' : ''}" id="pause-lang-es">Español</button>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <label>${t('mathOpsLabel')}</label>
+      <div class="choice-group" id="pause-mathops-group">
+        <button class="choice-btn ${SAVE.settings.mathOps.includes('add') ? 'selected' : ''}" data-value="add">+</button>
+        <button class="choice-btn ${SAVE.settings.mathOps.includes('sub') ? 'selected' : ''}" data-value="sub">−</button>
+        <button class="choice-btn ${SAVE.settings.mathOps.includes('mult') ? 'selected' : ''}" data-value="mult">×</button>
+        <button class="choice-btn ${SAVE.settings.mathOps.includes('div') ? 'selected' : ''}" data-value="div">÷</button>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <label>${t('digitsLabel')}</label>
+      <div class="choice-group" id="pause-digits-group">
+        <button class="choice-btn ${SAVE.settings.digits === 1 ? 'selected' : ''}" data-value="1">1</button>
+        <button class="choice-btn ${SAVE.settings.digits === 2 ? 'selected' : ''}" data-value="2">2</button>
+        <button class="choice-btn ${SAVE.settings.digits === 3 ? 'selected' : ''}" data-value="3">3</button>
+        <button class="choice-btn ${SAVE.settings.digits === 4 ? 'selected' : ''}" data-value="4">4</button>
       </div>
     </div>
 
@@ -226,6 +243,27 @@ function openPauseMenu() {
   document.getElementById('btn-resume').onclick = closeModal;
   document.getElementById('pause-lang-en').onclick = () => { switchLanguage('en'); openPauseMenu(); };
   document.getElementById('pause-lang-es').onclick = () => { switchLanguage('es'); openPauseMenu(); };
+
+  document.querySelectorAll('#pause-mathops-group .choice-btn').forEach(btn => {
+    btn.onclick = () => {
+      const value = btn.getAttribute('data-value');
+      const isSelected = SAVE.settings.mathOps.includes(value);
+      if (isSelected && SAVE.settings.mathOps.length === 1) return;
+      SAVE.settings.mathOps = isSelected
+        ? SAVE.settings.mathOps.filter(v => v !== value)
+        : [...SAVE.settings.mathOps, value];
+      persist();
+      openPauseMenu();
+    };
+  });
+
+  document.querySelectorAll('#pause-digits-group .choice-btn').forEach(btn => {
+    btn.onclick = () => {
+      SAVE.settings.digits = Number(btn.getAttribute('data-value'));
+      persist();
+      openPauseMenu();
+    };
+  });
   document.getElementById('btn-reset-game').onclick = () => {
     openModal(`
       <p class="npc-text">${t('resetConfirm')}</p>

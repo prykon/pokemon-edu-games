@@ -55,6 +55,26 @@
         <input type="number" id="input-age" min="4" max="16" value="8">
       </div>
 
+      <div class="field-row">
+        <label data-i18n="mathOpsLabel">Math problem types</label>
+        <div class="choice-group" id="mathops-group">
+          <button class="choice-btn" data-value="add">+</button>
+          <button class="choice-btn" data-value="sub">−</button>
+          <button class="choice-btn" data-value="mult">×</button>
+          <button class="choice-btn" data-value="div">÷</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label data-i18n="digitsLabel">Number of digits</label>
+        <div class="choice-group" id="digits-group">
+          <button class="choice-btn" data-value="1">1</button>
+          <button class="choice-btn" data-value="2">2</button>
+          <button class="choice-btn" data-value="3">3</button>
+          <button class="choice-btn" data-value="4">4</button>
+        </div>
+      </div>
+
       <div class="field-row error-row" id="config-error" hidden></div>
 
       <button id="btn-config-next" class="rpg-btn rpg-btn-primary" data-i18n="next">Next</button>
@@ -130,7 +150,52 @@
       <div class="battle-moves" id="battle-moves"></div>
       <div class="battle-question" id="battle-question" hidden>
         <div class="question-text" id="question-text"></div>
-        <div class="question-choices" id="question-choices"></div>
+        <div class="answer-row">
+          <div class="answer-display" id="answer-display">&nbsp;</div>
+          <button class="icon-btn" id="btn-toggle-notepad">📝</button>
+        </div>
+        <div class="keypad" id="keypad">
+          <button class="keypad-btn" data-key="1">1</button>
+          <button class="keypad-btn" data-key="2">2</button>
+          <button class="keypad-btn" data-key="3">3</button>
+          <button class="keypad-btn" data-key="4">4</button>
+          <button class="keypad-btn" data-key="5">5</button>
+          <button class="keypad-btn" data-key="6">6</button>
+          <button class="keypad-btn" data-key="7">7</button>
+          <button class="keypad-btn" data-key="8">8</button>
+          <button class="keypad-btn" data-key="9">9</button>
+          <button class="keypad-btn keypad-clear" data-key="clear">⌫</button>
+          <button class="keypad-btn" data-key="0">0</button>
+          <button class="keypad-btn keypad-submit" id="btn-submit-answer" data-i18n="submit">OK</button>
+        </div>
+
+        <div class="notepad" id="notepad" hidden>
+          <div class="notepad-sheet" id="notepad-sheet">
+            <div class="notepad-problem">
+              <div class="np-row"><span class="np-op"></span><span class="np-num" id="np-a"></span></div>
+              <div class="np-row"><span class="np-op" id="np-op"></span><span class="np-num" id="np-b"></span></div>
+              <div class="np-line"></div>
+            </div>
+            <canvas class="notepad-canvas" id="notepad-canvas"></canvas>
+          </div>
+          <div class="notepad-tools">
+            <div class="notepad-colors" id="notepad-colors">
+              <button class="color-dot selected" data-color="#2b2b2b" style="background:#2b2b2b"></button>
+              <button class="color-dot" data-color="#e74c3c" style="background:#e74c3c"></button>
+              <button class="color-dot" data-color="#3498db" style="background:#3498db"></button>
+              <button class="color-dot" data-color="#27ae60" style="background:#27ae60"></button>
+              <button class="color-dot" data-color="#fd79a8" style="background:#fd79a8"></button>
+              <button class="color-dot" data-color="#9b59b6" style="background:#9b59b6"></button>
+            </div>
+            <div class="notepad-widths" id="notepad-widths">
+              <button class="width-dot" data-width="2"><span style="width:4px;height:4px;"></span></button>
+              <button class="width-dot selected" data-width="5"><span style="width:8px;height:8px;"></span></button>
+              <button class="width-dot" data-width="10"><span style="width:14px;height:14px;"></span></button>
+            </div>
+            <button class="rpg-btn small-btn" id="notepad-undo" data-i18n="undo">Undo</button>
+            <button class="rpg-btn small-btn" id="notepad-clear" data-i18n="clear">Clear</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -146,6 +211,7 @@
 <script src="js/data.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/notepad.js"></script>
 <script src="js/town.js"></script>
 <script src="js/battle.js"></script>
 <script src="js/main.js"></script>

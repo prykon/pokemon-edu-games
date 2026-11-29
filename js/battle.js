@@ -49,10 +49,13 @@ function showMoveSelection() {
   });
 }
 
+const MAX_ANSWER_DIGITS = 5;
+
 function selectMove(tier) {
-  const question = generateQuestion(tier, SAVE.profile.age);
+  const question = generateQuestion(tier, SAVE.settings);
   currentBattle.pendingTier = tier;
   currentBattle.pendingQuestion = question;
+  currentBattle.typedAnswer = '';
 
   document.getElementById('battle-moves').hidden = true;
   document.getElementById('battle-message').textContent = t('answerQuestion');
@@ -60,28 +63,60 @@ function selectMove(tier) {
   const qEl = document.getElementById('battle-question');
   qEl.hidden = false;
   document.getElementById('question-text').textContent = question.text;
+  document.getElementById('keypad').hidden = false;
+  setNotepadProblem(question.a, question.b, question.op);
 
-  const choicesEl = document.getElementById('question-choices');
-  choicesEl.innerHTML = '';
-  question.choices.forEach(choice => {
-    const btn = document.createElement('button');
-    btn.className = 'choice-answer-btn';
-    btn.textContent = choice;
-    btn.onclick = () => selectAnswer(choice, btn);
-    choicesEl.appendChild(btn);
+  const display = document.getElementById('answer-display');
+  display.classList.remove('correct', 'wrong');
+  updateAnswerDisplay();
+
+  document.querySelectorAll('.keypad-btn').forEach(b => { b.disabled = false; });
+}
+
+function updateAnswerDisplay() {
+  const display = document.getElementById('answer-display');
+  display.textContent = currentBattle.typedAnswer || ' ';
+}
+
+function pressKeypad(key) {
+  if (!currentBattle || !currentBattle.pendingQuestion) return;
+
+  if (key === 'clear') {
+    currentBattle.typedAnswer = currentBattle.typedAnswer.slice(0, -1);
+    updateAnswerDisplay();
+  } else if (key === 'submit') {
+    if (currentBattle.typedAnswer === '') return;
+    submitAnswer(Number(currentBattle.typedAnswer));
+  } else {
+    if (currentBattle.typedAnswer.length >= MAX_ANSWER_DIGITS) return;
+    currentBattle.typedAnswer += key;
+    updateAnswerDisplay();
+  }
+}
+
+function setupKeypad() {
+  document.querySelectorAll('.keypad-btn[data-key]').forEach(btn => {
+    btn.addEventListener('click', () => pressKeypad(btn.getAttribute('data-key')));
+  });
+  document.getElementById('btn-submit-answer').addEventListener('click', () => pressKeypad('submit'));
+
+  document.addEventListener('keydown', (e) => {
+    if (document.getElementById('battle-question').hidden) return;
+    if (/^[0-9]$/.test(e.key)) { pressKeypad(e.key); e.preventDefault(); }
+    else if (e.key === 'Backspace') { pressKeypad('clear'); e.preventDefault(); }
+    else if (e.key === 'Enter') { pressKeypad('submit'); e.preventDefault(); }
   });
 }
 
-function selectAnswer(chosenValue, btnEl) {
+function submitAnswer(chosenValue) {
   const { pendingTier: tier, pendingQuestion: question, opponent } = currentBattle;
   const player = SAVE.game.creature;
   const isCorrect = chosenValue === question.answer;
 
-  document.querySelectorAll('.choice-answer-btn').forEach(b => {
-    b.disabled = true;
-    if (Number(b.textContent) === question.answer) b.classList.add('correct');
-  });
-  if (!isCorrect) btnEl.classList.add('wrong');
+  document.getElementById('keypad').hidden = true;
+  document.getElementById('notepad').hidden = true;
+  document.getElementById('battle-box').classList.remove('notepad-mode');
+  document.getElementById('answer-display').classList.add(isCorrect ? 'correct' : 'wrong');
 
   recordAnswer(tier, isCorrect);
 
@@ -102,6 +137,7 @@ function selectAnswer(chosenValue, btnEl) {
     player.hp = Math.max(0, player.hp - dmg);
     const move = moveName(opponent.moves[tier]);
     message = t('wrongMsg', { player: player.name, opp: opponent.name, move, dmg });
+    message += t('correctAnswerWas', { answer: question.answer });
   }
 
   persist();

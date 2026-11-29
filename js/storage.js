@@ -26,6 +26,7 @@ function clearSave() {
 function defaultSave() {
   return {
     profile: { name: '', gender: 'boy', age: 8, lang: 'en' },
+    settings: { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits },
     game: {
       starterId: null,
       creature: null,   // { id, name, type, sprite, maxHp, hp, level }
@@ -41,7 +42,22 @@ function defaultSave() {
   };
 }
 
-let SAVE = loadSave() || defaultSave();
+function migrateSave(save) {
+  const creature = save.game && save.game.creature;
+  if (creature && creature.id && CREATURES[creature.id]) {
+    const base = CREATURES[creature.id];
+    creature.sprite = base.sprite;
+    creature.moves = base.moves;
+    creature.type = base.type;
+    creature.name = base.name;
+  }
+  if (!save.settings) {
+    save.settings = { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits };
+  }
+  return save;
+}
+
+let SAVE = migrateSave(loadSave() || defaultSave());
 
 function persist() {
   writeSave(SAVE);

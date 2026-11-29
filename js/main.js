@@ -1,4 +1,4 @@
-let configChoice = { lang: 'en', gender: 'boy' };
+let configChoice = { lang: 'en', gender: 'boy', mathOps: ['add', 'sub'], digits: 2 };
 
 function initTitleScreen() {
   setLang(SAVE.profile.lang || 'en');
@@ -15,13 +15,24 @@ function initTitleScreen() {
 }
 
 function resetConfigForm() {
-  configChoice = { lang: currentLang, gender: 'boy' };
+  configChoice = {
+    lang: currentLang,
+    gender: 'boy',
+    mathOps: [...(SAVE.settings ? SAVE.settings.mathOps : DEFAULT_MATH_SETTINGS.mathOps)],
+    digits: SAVE.settings ? SAVE.settings.digits : DEFAULT_MATH_SETTINGS.digits
+  };
 
   document.querySelectorAll('#lang-group .choice-btn').forEach(b => {
     b.classList.toggle('selected', b.getAttribute('data-value') === configChoice.lang);
   });
   document.querySelectorAll('#gender-group .choice-btn').forEach(b => {
     b.classList.toggle('selected', b.getAttribute('data-value') === configChoice.gender);
+  });
+  document.querySelectorAll('#mathops-group .choice-btn').forEach(b => {
+    b.classList.toggle('selected', configChoice.mathOps.includes(b.getAttribute('data-value')));
+  });
+  document.querySelectorAll('#digits-group .choice-btn').forEach(b => {
+    b.classList.toggle('selected', Number(b.getAttribute('data-value')) === configChoice.digits);
   });
   document.getElementById('input-name').value = SAVE.profile.name || '';
   document.getElementById('input-age').value = SAVE.profile.age || 8;
@@ -47,6 +58,29 @@ function setupConfigScreen() {
     });
   });
 
+  document.querySelectorAll('#mathops-group .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const value = btn.getAttribute('data-value');
+      const isSelected = configChoice.mathOps.includes(value);
+      if (isSelected && configChoice.mathOps.length === 1) return;
+      if (isSelected) {
+        configChoice.mathOps = configChoice.mathOps.filter(v => v !== value);
+        btn.classList.remove('selected');
+      } else {
+        configChoice.mathOps.push(value);
+        btn.classList.add('selected');
+      }
+    });
+  });
+
+  document.querySelectorAll('#digits-group .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      configChoice.digits = Number(btn.getAttribute('data-value'));
+      document.querySelectorAll('#digits-group .choice-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+  });
+
   document.getElementById('btn-config-next').addEventListener('click', () => {
     const name = document.getElementById('input-name').value.trim();
     const age = parseInt(document.getElementById('input-age').value, 10);
@@ -62,12 +96,18 @@ function setupConfigScreen() {
       errEl.hidden = false;
       return;
     }
+    if (!configChoice.mathOps.length) {
+      errEl.textContent = t('errorMathOps');
+      errEl.hidden = false;
+      return;
+    }
     errEl.hidden = true;
 
     SAVE.profile.name = name;
     SAVE.profile.age = age;
     SAVE.profile.gender = configChoice.gender;
     SAVE.profile.lang = configChoice.lang;
+    SAVE.settings = { mathOps: [...configChoice.mathOps], digits: configChoice.digits };
     setLang(configChoice.lang);
     persist();
     applyStaticTranslations();
@@ -196,4 +236,6 @@ document.addEventListener('DOMContentLoaded', () => {
   setupTitleScreen();
   setupConfigScreen();
   setupTownControls();
+  setupKeypad();
+  setupNotepad();
 });

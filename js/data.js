@@ -152,120 +152,105 @@ function randInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function shuffleArr(arr) {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 // ---------- Math question generation ----------
-function ageBand(age) {
-  if (age <= 6) return 'young';
-  if (age <= 8) return 'kid';
-  if (age <= 10) return 'tween';
-  return 'teen';
+// Driven by the user's math settings (SAVE.settings): which operations are
+// enabled, and how many digits the numbers should have.
+//
+// Each attack tier is a fixed question *format*:
+//   easy   - a plain equation
+//   medium - the same kind of math, phrased as a written word problem
+//   hard   - addition/subtraction, always at the configured digit size
+
+const DEFAULT_MATH_SETTINGS = { mathOps: ['add', 'sub'], digits: 2 };
+
+function pickOp(ops) {
+  return ops[randInt(0, ops.length - 1)];
 }
 
-function makeChoices(correct, spread) {
-  const set = new Set([correct]);
-  while (set.size < 4) {
-    let offset = randInt(1, spread) * (Math.random() < 0.5 ? -1 : 1);
-    let val = correct + offset;
-    if (val < 0) val = correct + Math.abs(offset);
-    set.add(val);
+function digitRange(digits) {
+  const d = digits || 2;
+  if (d <= 1) return [1, 9];
+  return [Math.pow(10, d - 1), Math.pow(10, d) - 1];
+}
+
+function genAdd(digits) {
+  const [min, max] = digitRange(digits);
+  const a = randInt(min, max), b = randInt(min, max);
+  return { a, b, op: '+', answer: a + b };
+}
+
+function genSub(digits) {
+  const [min, max] = digitRange(digits);
+  const a = randInt(min, max);
+  const b = randInt(digits <= 1 ? 0 : min, a);
+  return { a, b, op: '-', answer: a - b };
+}
+
+function genMult(digits) {
+  const [min, max] = digitRange(digits);
+  const a = randInt(min, max);
+  const b = randInt(2, 9);
+  return { a, b, op: '×', answer: a * b };
+}
+
+function genDiv(digits) {
+  const [min, max] = digitRange(digits);
+  const b = randInt(2, 9);
+  const qMin = Math.max(1, Math.ceil(min / b));
+  const qMax = Math.max(qMin, Math.floor(max / b));
+  const q = randInt(qMin, qMax);
+  return { a: b * q, b, op: '÷', answer: q };
+}
+
+// Returns { a, b, op, answer } for a random operation among the enabled ones.
+function coreProblem(settings) {
+  const ops = (settings && settings.mathOps && settings.mathOps.length) ? settings.mathOps : DEFAULT_MATH_SETTINGS.mathOps;
+  const digits = (settings && settings.digits) || DEFAULT_MATH_SETTINGS.digits;
+  switch (pickOp(ops)) {
+    case 'add': return genAdd(digits);
+    case 'sub': return genSub(digits);
+    case 'mult': return genMult(digits);
+    case 'div': return genDiv(digits);
+    default: return genAdd(digits);
   }
-  return shuffleArr(Array.from(set));
 }
 
-function addGen(maxA, maxB) {
-  const a = randInt(1, maxA), b = randInt(1, maxB);
-  return { text: `${a} + ${b} = ?`, answer: a + b, spread: Math.max(3, Math.round((a + b) * 0.2)) };
-}
-
-function subGen(maxA) {
-  const a = randInt(2, maxA);
-  const b = randInt(1, a);
-  return { text: `${a} - ${b} = ?`, answer: a - b, spread: Math.max(3, Math.round(a * 0.2)) };
-}
-
-function missingAddendGen(maxSum) {
-  const sum = randInt(4, maxSum);
-  const a = randInt(1, sum - 1);
-  return { text: `${a} + ? = ${sum}`, answer: sum - a, spread: 3 };
-}
-
-function mulGen(maxA, maxB) {
-  const a = randInt(2, maxA), b = randInt(2, maxB);
-  return { text: `${a} × ${b} = ?`, answer: a * b, spread: Math.max(5, Math.round(a * b * 0.25)) };
-}
-
-function divGen(maxDivisor, maxQuotient) {
-  const b = randInt(2, maxDivisor);
-  const q = randInt(2, maxQuotient);
-  const a = b * q;
-  return { text: `${a} ÷ ${b} = ?`, answer: q, spread: Math.max(3, Math.round(q * 0.3)) };
-}
-
-function percentGen() {
-  const percents = [10, 20, 25, 50, 75];
-  const p = percents[randInt(0, percents.length - 1)];
-  const bases = [20, 40, 60, 80, 100, 120, 200];
-  const base = bases[randInt(0, bases.length - 1)];
-  const answer = (p / 100) * base;
-  return { text: `${p}% ${currentLang === 'es' ? 'de' : 'of'} ${base} = ?`, answer, spread: Math.max(5, Math.round(answer * 0.3)) };
-}
-
-function wordProblemGen() {
-  const templates = currentLang === 'es' ? [
-    (a, b) => ({ text: `Tenés ${a} caramelos y comprás ${b} más. ¿Cuántos tenés?`, answer: a + b }),
-    (a, b) => ({ text: `Hay ${a} Pokémon en el campo y se van ${b}. ¿Cuántos quedan?`, answer: a - b }),
-    (a, b) => ({ text: `${a} cajas con ${b} manzanas cada una. ¿Cuántas manzanas en total?`, answer: a * b })
-  ] : [
-    (a, b) => ({ text: `You have ${a} candies and buy ${b} more. How many now?`, answer: a + b }),
-    (a, b) => ({ text: `There are ${a} Pokémon in the field and ${b} leave. How many remain?`, answer: a - b }),
-    (a, b) => ({ text: `${a} boxes with ${b} apples each. How many apples in total?`, answer: a * b })
-  ];
-  const tmplIdx = randInt(0, templates.length - 1);
-  let a, b, result;
-  if (tmplIdx === 2) { a = randInt(2, 12); b = randInt(2, 9); }
-  else { a = randInt(10, 50); b = randInt(1, a - 1 || 1); }
-  result = templates[tmplIdx](a, b);
-  return { text: result.text, answer: result.answer, spread: Math.max(5, Math.round(result.answer * 0.25)) };
-}
-
-function pickOne(fns) {
-  return fns[randInt(0, fns.length - 1)]();
-}
-
-const QGEN = {
-  young: {
-    easy:   () => addGen(5, 5),
-    medium: () => subGen(10),
-    hard:   () => missingAddendGen(10)
-  },
-  kid: {
-    easy:   () => addGen(20, 20),
-    medium: () => pickOne([() => mulGen(5, 5), () => subGen(30)]),
-    hard:   () => mulGen(9, 9)
-  },
-  tween: {
-    easy:   () => mulGen(10, 10),
-    medium: () => pickOne([() => addGen(99, 99), () => divGen(10, 10)]),
-    hard:   () => pickOne([() => mulGen(20, 9), () => divGen(12, 12)])
-  },
-  teen: {
-    easy:   () => mulGen(12, 12),
-    medium: () => mulGen(25, 12),
-    hard:   () => pickOne([() => percentGen(), () => wordProblemGen()])
+function wordProblemText(a, b, op) {
+  const es = currentLang === 'es';
+  if (op === '+') {
+    return es ? `Tenés ${a} Pokémon y atrapás ${b} más. ¿Cuántos tenés ahora?`
+              : `You have ${a} Pokémon and catch ${b} more. How many do you have now?`;
   }
-};
+  if (op === '-') {
+    return es ? `Tenés ${a} Pokémon y le regalás ${b} a un amigo. ¿Cuántos te quedan?`
+              : `You have ${a} Pokémon and give ${b} to a friend. How many do you have left?`;
+  }
+  if (op === '×') {
+    return es ? `Hay ${a} cajas con ${b} manzanas cada una. ¿Cuántas manzanas hay en total?`
+              : `There are ${a} boxes with ${b} apples each. How many apples in total?`;
+  }
+  return es ? `Tenés ${a} caramelos para repartir en partes iguales entre ${b} amigos. ¿Cuántos recibe cada uno?`
+            : `You have ${a} candies to share equally among ${b} friends. How many does each friend get?`;
+}
 
-function generateQuestion(tier, age) {
-  const band = ageBand(age);
-  const gen = QGEN[band][tier]();
-  const choices = makeChoices(gen.answer, gen.spread || 5);
-  return { text: gen.text, answer: gen.answer, choices };
+function equationQuestion(settings) {
+  const p = coreProblem(settings);
+  return { text: `${p.a} ${p.op} ${p.b} = ?`, answer: p.answer, a: p.a, b: p.b, op: p.op };
+}
+
+function wordProblemQuestion(settings) {
+  const p = coreProblem(settings);
+  return { text: wordProblemText(p.a, p.b, p.op), answer: p.answer, a: p.a, b: p.b, op: p.op };
+}
+
+function hardQuestion(settings) {
+  const digits = (settings && settings.digits) || DEFAULT_MATH_SETTINGS.digits;
+  const p = pickOp(['+', '-']) === '+' ? genAdd(digits) : genSub(digits);
+  return { text: `${p.a} ${p.op} ${p.b} = ?`, answer: p.answer, a: p.a, b: p.b, op: p.op };
+}
+
+function generateQuestion(tier, settings) {
+  if (tier === 'easy') return equationQuestion(settings);
+  if (tier === 'medium') return wordProblemQuestion(settings);
+  return hardQuestion(settings);
 }
