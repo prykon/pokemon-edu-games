@@ -38,10 +38,11 @@ function renderTown() {
 
       if (SAVE.game.position.x === x && SAVE.game.position.y === y) {
         cell.classList.add('tile-player');
-        const span = document.createElement('span');
-        span.className = 'player-emoji';
-        span.textContent = SAVE.profile.gender === 'girl' ? '👧' : '👦';
-        cell.appendChild(span);
+        const img = document.createElement('img');
+        img.className = 'player-sprite';
+        img.src = SAVE.profile.gender === 'girl' ? 'assets/sprites/overworld/player_girl.png' : 'assets/sprites/overworld/player_boy.png';
+        img.alt = 'player';
+        cell.appendChild(img);
       }
 
       map.appendChild(cell);

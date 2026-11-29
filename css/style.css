@@ -199,15 +199,28 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 .tile-tree { background: var(--grass); }
 .tile-tree::after { content: '🌳'; font-size: calc(var(--tile-size) * 0.7); }
 .tile-path { background: var(--path); }
-.tile-building { background: var(--path); }
-.tile-building::after { content: '🏠'; font-size: calc(var(--tile-size) * 0.8); }
+.tile-building {
+  background: var(--path);
+  background-image: url('../assets/sprites/overworld/pokemon_center.png');
+  background-size: 95% 95%;
+  background-position: center;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
 .tile-npc .npc-sprite {
   width: calc(var(--tile-size) * 0.85);
   height: calc(var(--tile-size) * 0.85);
   object-fit: contain;
   image-rendering: pixelated;
 }
-.tile-player .player-emoji { font-size: calc(var(--tile-size) * 0.65); z-index: 5; filter: drop-shadow(1px 1px 0 #000); }
+.tile-player .player-sprite {
+  width: calc(var(--tile-size) * 0.8);
+  height: calc(var(--tile-size) * 0.8);
+  object-fit: contain;
+  image-rendering: pixelated;
+  z-index: 5;
+  filter: drop-shadow(1px 1px 0 #000);
+}
 .tile-defeated .npc-sprite { opacity: 0.4; }
 
 .dpad-wrap { display: flex; align-items: center; justify-content: center; padding: 10px; background: #0d150b; flex-shrink: 0; }
