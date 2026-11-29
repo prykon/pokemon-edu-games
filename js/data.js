@@ -95,10 +95,53 @@ const CREATURES = {
   eevee: {
     id: 'eevee', name: 'Eevee', type: 'normal', sprite: 'assets/sprites/eevee.png',
     moves: { easy: 'tackle', medium: 'quick_attack', hard: 'hyper_beam' }
+  },
+
+  // Evolved forms — only ever used by the player's own starter line (see
+  // EVOLUTION_CHAINS), reached by leveling up past level 8. Keep the same
+  // type/moves as the base form; only name/sprite (and max HP, via the
+  // evolution-stage bonus in battle.js) change per stage.
+  ivysaur: {
+    id: 'ivysaur', name: 'Ivysaur', type: 'grass', sprite: 'assets/sprites/ivysaur.png',
+    moves: { easy: 'vine_whip', medium: 'razor_leaf', hard: 'solar_beam' }
+  },
+  venusaur: {
+    id: 'venusaur', name: 'Venusaur', type: 'grass', sprite: 'assets/sprites/venusaur.png',
+    moves: { easy: 'vine_whip', medium: 'razor_leaf', hard: 'solar_beam' }
+  },
+  charmeleon: {
+    id: 'charmeleon', name: 'Charmeleon', type: 'fire', sprite: 'assets/sprites/charmeleon.png',
+    moves: { easy: 'scratch', medium: 'ember', hard: 'flamethrower' }
+  },
+  charizard: {
+    id: 'charizard', name: 'Charizard', type: 'fire', sprite: 'assets/sprites/charizard.png',
+    moves: { easy: 'scratch', medium: 'ember', hard: 'flamethrower' }
+  },
+  wartortle: {
+    id: 'wartortle', name: 'Wartortle', type: 'water', sprite: 'assets/sprites/wartortle.png',
+    moves: { easy: 'tackle', medium: 'water_gun', hard: 'hydro_pump' }
+  },
+  blastoise: {
+    id: 'blastoise', name: 'Blastoise', type: 'water', sprite: 'assets/sprites/blastoise.png',
+    moves: { easy: 'tackle', medium: 'water_gun', hard: 'hydro_pump' }
   }
 };
 
 const STARTER_IDS = ['charmander', 'squirtle', 'bulbasaur'];
+
+// Each starter's evolution line, in order. Reaching level 9 (i.e. beating
+// level 8) advances to the next stage and resets back to level 1; the
+// final stage just keeps looping the level 1-8 curriculum at max HP.
+const EVOLUTION_CHAINS = {
+  bulbasaur: ['bulbasaur', 'ivysaur', 'venusaur'],
+  charmander: ['charmander', 'charmeleon', 'charizard'],
+  squirtle: ['squirtle', 'wartortle', 'blastoise']
+};
+
+// Which species can appear as a random wild/trainer encounter in town —
+// the base forms only; evolved forms are reserved for the player's own
+// leveled-up starter.
+const WILD_CREATURE_IDS = ['bulbasaur', 'charmander', 'squirtle', 'pikachu', 'growlithe', 'oddish', 'geodude', 'psyduck', 'eevee'];
 
 // ---------- Trainers ----------
 // pos: {x,y} on the town grid
@@ -193,29 +236,28 @@ function isWalkable(x, y) {
 
 // ---------- Move tiers / damage ----------
 const MOVE_TIERS = {
-  easy:   { correctDmg: [8, 12],  wrongDmg: [4, 6] },
-  medium: { correctDmg: [15, 20], wrongDmg: [9, 12] },
-  hard:   { correctDmg: [25, 32], wrongDmg: [16, 20] }
+  easy:   { correctDmg: [8, 12],  wrongDmg: [4, 6], xp: 1 },
+  medium: { correctDmg: [15, 20], wrongDmg: [9, 12], xp: 2 },
+  hard:   { correctDmg: [25, 32], wrongDmg: [16, 20], xp: 3 }
 };
+
+// XP needed per level, and the max-HP/heal bonus granted on each level-up.
+const XP_PER_LEVEL = 10;
+const LEVEL_UP_HP_BONUS = 10;
 
 function randInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
 // ---------- Math question generation ----------
-// Driven by the user's math settings (SAVE.settings): which operations are
-// enabled, and how many digits the numbers should have.
-//
-// Each attack tier is a fixed question *format*:
-//   easy   - a plain equation
-//   medium - the same kind of math, phrased as a written word problem
-//   hard   - addition/subtraction, always at the configured digit size
+// Difficulty is driven entirely by the player's creature's level (see
+// LEVEL_UNLOCKS below), not by user-chosen settings — manual math-ops/digit
+// selection has been disabled in favor of this fixed curriculum. Each
+// attack tier is just a question *format*:
+//   easy / hard - a plain equation
+//   medium      - the same kind of math, phrased as a written word problem
 
 const DEFAULT_MATH_SETTINGS = { mathOps: ['add', 'sub'], digits: 2 };
-
-function pickOp(ops) {
-  return ops[randInt(0, ops.length - 1)];
-}
 
 function digitRange(digits) {
   const d = digits || 2;
@@ -236,10 +278,18 @@ function genSub(digits) {
   return { a, b, op: '-', answer: a - b };
 }
 
-function genMult(digits) {
+// digitsB defaults to 1 (a single-digit multiplier), matching the original
+// "times a small number" style; level 6/7 pass a bigger digitsB explicitly.
+function genMult(digits, digitsB) {
   const [min, max] = digitRange(digits);
   const a = randInt(min, max);
-  const b = randInt(2, 9);
+  let b;
+  if (!digitsB || digitsB <= 1) {
+    b = randInt(2, 9);
+  } else {
+    const [minB, maxB] = digitRange(digitsB);
+    b = randInt(minB, maxB);
+  }
   return { a, b, op: '×', answer: a * b };
 }
 
@@ -252,17 +302,61 @@ function genDiv(digits) {
   return { a: b * q, b, op: '÷', answer: q };
 }
 
-// Returns { a, b, op, answer } for a random operation among the enabled ones.
-function coreProblem(settings) {
-  const ops = (settings && settings.mathOps && settings.mathOps.length) ? settings.mathOps : DEFAULT_MATH_SETTINGS.mathOps;
-  const digits = (settings && settings.digits) || DEFAULT_MATH_SETTINGS.digits;
-  switch (pickOp(ops)) {
-    case 'add': return genAdd(digits);
-    case 'sub': return genSub(digits);
-    case 'mult': return genMult(digits);
-    case 'div': return genDiv(digits);
-    default: return genAdd(digits);
+function genForRecipe(recipe) {
+  switch (recipe.op) {
+    case 'add': return genAdd(recipe.digits);
+    case 'sub': return genSub(recipe.digits);
+    case 'mult': return genMult(recipe.digits, recipe.digitsB);
+    case 'div': return genDiv(recipe.digits);
+    default: return genAdd(recipe.digits);
   }
+}
+
+// What's newly introduced at each level, 1-8 (see LEVEL_UNLOCKS doc at its
+// definition for the full table this implements).
+const LEVEL_UNLOCKS = {
+  1: [{ op: 'add', digits: 1 }],
+  2: [{ op: 'sub', digits: 1 }],
+  3: [{ op: 'add', digits: 2 }],
+  4: [{ op: 'sub', digits: 2 }],
+  5: [{ op: 'mult', digits: 1, digitsB: 1 }],
+  6: [{ op: 'mult', digits: 2, digitsB: 1 }],
+  7: [{ op: 'mult', digits: 2, digitsB: 2 }],
+  8: [{ op: 'div', digits: 1 }]
+};
+const MAX_MATH_LEVEL = 8;
+
+// Every recipe unlocked at or before the player's level stays in the pool
+// (so earlier material keeps getting reviewed), but whatever was unlocked
+// AT this exact level is weighted far higher, so it dominates practice.
+const NEWEST_RECIPE_WEIGHT = 3;
+const OLDER_RECIPE_WEIGHT = 1;
+
+function curriculumForLevel(level) {
+  const lvl = Math.max(1, Math.min(MAX_MATH_LEVEL, level || 1));
+  const pool = [];
+  for (let l = 1; l <= lvl; l++) {
+    (LEVEL_UNLOCKS[l] || []).forEach(recipe => {
+      pool.push({ recipe, weight: l === lvl ? NEWEST_RECIPE_WEIGHT : OLDER_RECIPE_WEIGHT });
+    });
+  }
+  return pool;
+}
+
+function pickWeightedRecipe(pool) {
+  const total = pool.reduce((sum, p) => sum + p.weight, 0);
+  let roll = Math.random() * total;
+  for (const entry of pool) {
+    if (roll < entry.weight) return entry.recipe;
+    roll -= entry.weight;
+  }
+  return pool[pool.length - 1].recipe;
+}
+
+// Returns { a, b, op, answer } for a problem appropriate to this level.
+function coreProblem(level) {
+  const recipe = pickWeightedRecipe(curriculumForLevel(level));
+  return genForRecipe(recipe);
 }
 
 function wordProblemText(a, b, op) {
@@ -283,24 +377,20 @@ function wordProblemText(a, b, op) {
             : `You have ${a} candies to share equally among ${b} friends. How many does each friend get?`;
 }
 
-function equationQuestion(settings) {
-  const p = coreProblem(settings);
+function equationQuestion(level) {
+  const p = coreProblem(level);
   return { text: `${p.a} ${p.op} ${p.b} = ?`, answer: p.answer, a: p.a, b: p.b, op: p.op };
 }
 
-function wordProblemQuestion(settings) {
-  const p = coreProblem(settings);
+function wordProblemQuestion(level) {
+  const p = coreProblem(level);
   return { text: wordProblemText(p.a, p.b, p.op), answer: p.answer, a: p.a, b: p.b, op: p.op };
 }
 
-function hardQuestion(settings) {
-  const digits = (settings && settings.digits) || DEFAULT_MATH_SETTINGS.digits;
-  const p = pickOp(['+', '-']) === '+' ? genAdd(digits) : genSub(digits);
-  return { text: `${p.a} ${p.op} ${p.b} = ?`, answer: p.answer, a: p.a, b: p.b, op: p.op };
-}
-
-function generateQuestion(tier, settings) {
-  if (tier === 'easy') return equationQuestion(settings);
-  if (tier === 'medium') return wordProblemQuestion(settings);
-  return hardQuestion(settings);
+// 'easy' and 'hard' are both plain equations at the same level-driven
+// difficulty — the attack tiers are a damage/risk choice, not a difficulty
+// choice, now that difficulty is entirely level-based.
+function generateQuestion(tier, level) {
+  if (tier === 'medium') return wordProblemQuestion(level);
+  return equationQuestion(level);
 }

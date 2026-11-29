@@ -55,6 +55,9 @@
         <input type="number" id="input-age" min="4" max="16" value="8">
       </div>
 
+      <!-- Math ops/digits are no longer user-selectable — difficulty is
+           driven by the player's level curriculum instead (see data.js
+           LEVEL_UNLOCKS).
       <div class="field-row">
         <label data-i18n="mathOpsLabel">Math problem types</label>
         <div class="choice-group" id="mathops-group">
@@ -74,6 +77,7 @@
           <button class="choice-btn" data-value="4">4</button>
         </div>
       </div>
+      -->
 
       <div class="field-row error-row" id="config-error" hidden></div>
 
@@ -99,6 +103,10 @@
         <div class="hp-bar-wrap small">
           <div class="hp-bar-label">HP</div>
           <div class="hp-bar"><div class="hp-fill" id="hud-hp-fill"></div></div>
+        </div>
+        <div class="xp-bar-wrap small">
+          <div class="xp-bar-label" id="hud-level-label">Lv.1</div>
+          <div class="xp-bar"><div class="xp-fill" id="hud-xp-fill"></div></div>
         </div>
       </div>
       <div class="hud-buttons">
@@ -133,6 +141,10 @@
           <span id="battle-player-name"></span>
           <div class="hp-bar-wrap">
             <div class="hp-bar"><div class="hp-fill" id="battle-player-hp-fill"></div></div>
+          </div>
+          <div class="xp-bar-wrap">
+            <div class="xp-bar-label" id="battle-level-label">Lv.1</div>
+            <div class="xp-bar"><div class="xp-fill" id="battle-xp-fill"></div></div>
           </div>
         </div>
       </div>

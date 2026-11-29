@@ -53,7 +53,46 @@ function placeSprite(el, x, y) {
   el.style.top = (y * TILE_PX + SPRITE_OFFSET) + 'px';
 }
 
+// How far (in tiles, Chebyshev distance) a respawned trainer must be from
+// the player's current tile, so a fresh encounter can never appear right
+// next to them and get walked into by accident right after a battle ends.
+const TRAINER_MIN_SPAWN_DISTANCE = 2;
+
+// Reshuffles every trainer's Pokémon and position — called on every town
+// render, which covers both "game loads" (new game / continue) and
+// "finished a battle" (renderTown() is only ever called at those points).
+function respawnTrainers() {
+  const creatureIds = WILD_CREATURE_IDS;
+  const px = SAVE.game.position.x;
+  const py = SAVE.game.position.y;
+  const level = SAVE.game.creature ? SAVE.game.creature.level : 1;
+  const usedPositions = [];
+
+  TRAINERS.forEach(trainer => {
+    trainer.creature = creatureIds[randInt(0, creatureIds.length - 1)];
+    trainer.maxHp = randInt(50, 70) + (level - 1) * 12;
+
+    let pos;
+    let attempts = 0;
+    do {
+      pos = { x: randInt(1, MAP_COLS - 2), y: randInt(1, MAP_ROWS - 2) };
+      attempts++;
+    } while (
+      attempts < 200 && (
+        !isWalkable(pos.x, pos.y) ||
+        (pos.x === HEALER_POS.x && pos.y === HEALER_POS.y) ||
+        Math.max(Math.abs(pos.x - px), Math.abs(pos.y - py)) < TRAINER_MIN_SPAWN_DISTANCE ||
+        usedPositions.some(p => p.x === pos.x && p.y === pos.y)
+      )
+    );
+    trainer.pos = pos;
+    usedPositions.push(pos);
+  });
+}
+
 function renderTown() {
+  respawnTrainers();
+
   const map = document.getElementById('town-map');
   map.innerHTML = '';
   map.style.width = (MAP_COLS * TILE_PX) + 'px';
@@ -67,9 +106,8 @@ function renderTown() {
   map.appendChild(healer);
 
   TRAINERS.forEach(trainer => {
-    const defeated = SAVE.game.defeatedTrainers.includes(trainer.id);
     const el = document.createElement('div');
-    el.className = 'town-sprite trainer' + (defeated ? ' defeated' : '');
+    el.className = 'town-sprite trainer';
     el.id = 'trainer-' + trainer.id;
     placeSprite(el, trainer.pos.x, trainer.pos.y);
     const img = document.createElement('img');
@@ -159,6 +197,7 @@ function updateTownHud() {
   if (creature) {
     document.getElementById('hud-creature-name').textContent = creature.name;
     setHpBar(document.getElementById('hud-hp-fill'), creature.hp, creature.maxHp);
+    setXpBar(document.getElementById('hud-level-label'), document.getElementById('hud-xp-fill'), creature);
   }
 }
 
@@ -237,11 +276,6 @@ function healAtCenter() {
 }
 
 function interactWithTrainer(trainer) {
-  const defeated = SAVE.game.defeatedTrainers.includes(trainer.id);
-  if (defeated) {
-    showTownMessage(t('trainerDefeatedAlready', { trainer: trainer.name }));
-    return;
-  }
   const oppBase = CREATURES[trainer.creature];
   showTownMessage(
     t('trainerIntro', { trainer: trainer.name, name: SAVE.profile.name, creature: oppBase.name }),
@@ -345,7 +379,7 @@ function openStatsMenu() {
 
   openModal(`
     <h2>${t('statsBtn')}</h2>
-    <div class="stats-row"><span>${t('trainersBeaten')}</span><span>${SAVE.game.defeatedTrainers.length} / ${TRAINERS.length}</span></div>
+    <div class="stats-row"><span>${t('trainersBeaten')}</span><span>${SAVE.stats.trainersBeaten}</span></div>
     <h2 style="margin-top:14px;">${t('statsTitle')}</h2>
     <div class="stats-row"><span>${t('totalCorrect')}</span><span>${totalCorrect}</span></div>
     <div class="stats-row"><span>${t('totalWrong')}</span><span>${totalWrong}</span></div>
@@ -383,26 +417,6 @@ function openPauseMenu() {
       <input type="range" id="pause-music-volume" min="0" max="100" step="5" value="${Math.round(SAVE.settings.musicVolume * 100)}">
     </div>
 
-    <div class="field-row">
-      <label>${t('mathOpsLabel')}</label>
-      <div class="choice-group" id="pause-mathops-group">
-        <button class="choice-btn ${SAVE.settings.mathOps.includes('add') ? 'selected' : ''}" data-value="add">+</button>
-        <button class="choice-btn ${SAVE.settings.mathOps.includes('sub') ? 'selected' : ''}" data-value="sub">−</button>
-        <button class="choice-btn ${SAVE.settings.mathOps.includes('mult') ? 'selected' : ''}" data-value="mult">×</button>
-        <button class="choice-btn ${SAVE.settings.mathOps.includes('div') ? 'selected' : ''}" data-value="div">÷</button>
-      </div>
-    </div>
-
-    <div class="field-row">
-      <label>${t('digitsLabel')}</label>
-      <div class="choice-group" id="pause-digits-group">
-        <button class="choice-btn ${SAVE.settings.digits === 1 ? 'selected' : ''}" data-value="1">1</button>
-        <button class="choice-btn ${SAVE.settings.digits === 2 ? 'selected' : ''}" data-value="2">2</button>
-        <button class="choice-btn ${SAVE.settings.digits === 3 ? 'selected' : ''}" data-value="3">3</button>
-        <button class="choice-btn ${SAVE.settings.digits === 4 ? 'selected' : ''}" data-value="4">4</button>
-      </div>
-    </div>
-
     <button class="rpg-btn rpg-btn-primary" id="btn-resume">${t('resume')}</button>
     <button class="rpg-btn" id="btn-reset-game">${t('resetGame')}</button>
   `);
@@ -420,26 +434,33 @@ function openPauseMenu() {
   document.getElementById('pause-lang-en').onclick = () => { switchLanguage('en'); openPauseMenu(); };
   document.getElementById('pause-lang-es').onclick = () => { switchLanguage('es'); openPauseMenu(); };
 
-  document.querySelectorAll('#pause-mathops-group .choice-btn').forEach(btn => {
-    btn.onclick = () => {
-      const value = btn.getAttribute('data-value');
-      const isSelected = SAVE.settings.mathOps.includes(value);
-      if (isSelected && SAVE.settings.mathOps.length === 1) return;
-      SAVE.settings.mathOps = isSelected
-        ? SAVE.settings.mathOps.filter(v => v !== value)
-        : [...SAVE.settings.mathOps, value];
-      persist();
-      openPauseMenu();
-    };
-  });
+  // Math ops/digits are no longer user-selectable — difficulty is driven by
+  // the player's level curriculum instead (see data.js LEVEL_UNLOCKS). The
+  // corresponding field-rows (id="pause-mathops-group"/"pause-digits-group")
+  // have been removed from the template above; this is the handler code
+  // that used to wire them up:
+  //
+  // document.querySelectorAll('#pause-mathops-group .choice-btn').forEach(btn => {
+  //   btn.onclick = () => {
+  //     const value = btn.getAttribute('data-value');
+  //     const isSelected = SAVE.settings.mathOps.includes(value);
+  //     if (isSelected && SAVE.settings.mathOps.length === 1) return;
+  //     SAVE.settings.mathOps = isSelected
+  //       ? SAVE.settings.mathOps.filter(v => v !== value)
+  //       : [...SAVE.settings.mathOps, value];
+  //     persist();
+  //     openPauseMenu();
+  //   };
+  // });
+  //
+  // document.querySelectorAll('#pause-digits-group .choice-btn').forEach(btn => {
+  //   btn.onclick = () => {
+  //     SAVE.settings.digits = Number(btn.getAttribute('data-value'));
+  //     persist();
+  //     openPauseMenu();
+  //   };
+  // });
 
-  document.querySelectorAll('#pause-digits-group .choice-btn').forEach(btn => {
-    btn.onclick = () => {
-      SAVE.settings.digits = Number(btn.getAttribute('data-value'));
-      persist();
-      openPauseMenu();
-    };
-  });
   document.getElementById('btn-reset-game').onclick = () => {
     openModal(`
       <p class="npc-text">${t('resetConfirm')}</p>

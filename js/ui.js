@@ -88,3 +88,9 @@ function setHpBar(fillEl, hp, maxHp) {
   fillEl.style.width = pct + '%';
   fillEl.style.background = pct > 50 ? '#4caf50' : (pct > 20 ? '#ffc107' : '#e53935');
 }
+
+function setXpBar(labelEl, fillEl, creature) {
+  labelEl.textContent = 'Lv.' + creature.level;
+  const pct = Math.max(0, Math.min(100, (creature.xp / XP_PER_LEVEL) * 100));
+  fillEl.style.width = pct + '%';
+}

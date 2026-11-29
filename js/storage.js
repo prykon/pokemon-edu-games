@@ -29,15 +29,15 @@ function defaultSave() {
     settings: { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits, sfxVolume: 1, musicVolume: 1 },
     game: {
       starterId: null,
-      creature: null,   // { id, name, type, sprite, maxHp, hp, level }
+      creature: null,   // { id, name, type, sprite, moves, maxHp, hp, level, xp }
       position: { ...SPAWN_POS },
-      defeatedTrainers: [],
       started: false
     },
     stats: {
       easy: { correct: 0, wrong: 0 },
       medium: { correct: 0, wrong: 0 },
-      hard: { correct: 0, wrong: 0 }
+      hard: { correct: 0, wrong: 0 },
+      trainersBeaten: 0
     }
   };
 }
@@ -50,6 +50,8 @@ function migrateSave(save) {
     creature.moves = base.moves;
     creature.type = base.type;
     creature.name = base.name;
+    if (creature.xp === undefined) creature.xp = 0;
+    if (creature.level === undefined) creature.level = 1;
   }
   if (!save.settings) {
     save.settings = { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits, sfxVolume: 1, musicVolume: 1 };
@@ -59,6 +61,9 @@ function migrateSave(save) {
   }
   if (save.settings.musicVolume === undefined) {
     save.settings.musicVolume = 1;
+  }
+  if (save.stats.trainersBeaten === undefined) {
+    save.stats.trainersBeaten = 0;
   }
   return save;
 }

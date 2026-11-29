@@ -42,6 +42,67 @@ function renderBattleField() {
   document.getElementById('battle-player-name').textContent = player.name;
   document.getElementById('battle-player-sprite').src = player.sprite;
   setHpBar(document.getElementById('battle-player-hp-fill'), player.hp, player.maxHp);
+  setXpBar(document.getElementById('battle-level-label'), document.getElementById('battle-xp-fill'), player);
+}
+
+// Adds XP, applying as many level-ups as it crosses in one go. Past level
+// MAX_MATH_LEVEL, the creature evolves (if it has a next stage) and always
+// restarts the curriculum at level 1, evolved or not.
+function awardXp(creature, amount) {
+  creature.xp += amount;
+  let evolved = null;
+
+  while (creature.xp >= XP_PER_LEVEL) {
+    creature.xp -= XP_PER_LEVEL;
+    creature.level += 1;
+    creature.maxHp += LEVEL_UP_HP_BONUS;
+    creature.hp = creature.maxHp;
+
+    if (creature.level > MAX_MATH_LEVEL) {
+      const chain = EVOLUTION_CHAINS[SAVE.game.starterId];
+      const stageIndex = chain.indexOf(creature.id);
+      if (stageIndex >= 0 && stageIndex < chain.length - 1) {
+        const nextBase = CREATURES[chain[stageIndex + 1]];
+        evolved = { from: creature.name, to: nextBase.name };
+        creature.id = nextBase.id;
+        creature.name = nextBase.name;
+        creature.type = nextBase.type;
+        creature.sprite = nextBase.sprite;
+        creature.moves = nextBase.moves;
+      }
+      creature.level = 1;
+    }
+  }
+  return { evolved };
+}
+
+// Plays the evolution flash on the player's battle sprite, swapping to the
+// new art mid-flash, then shows a message before handing control back.
+function playEvolutionSequence(evolved, onDone) {
+  const player = SAVE.game.creature;
+  document.getElementById('battle-question').hidden = true;
+  document.getElementById('battle-message').textContent = t('evolvingMsg', { from: evolved.from, to: evolved.to });
+  const movesEl = document.getElementById('battle-moves');
+  movesEl.hidden = true;
+
+  const sprite = document.getElementById('battle-player-sprite');
+  sprite.classList.remove('evolving');
+  void sprite.offsetWidth;
+  sprite.classList.add('evolving');
+
+  setTimeout(() => {
+    sprite.src = player.sprite;
+    document.getElementById('battle-player-name').textContent = player.name;
+  }, 1200);
+
+  setTimeout(() => {
+    sprite.classList.remove('evolving');
+    renderBattleField();
+    document.getElementById('battle-message').textContent = t('evolvedMsg', { from: evolved.from, to: evolved.to });
+    movesEl.hidden = false;
+    movesEl.innerHTML = `<button class="rpg-btn rpg-btn-primary" id="btn-evolve-continue">${t('next')}</button>`;
+    document.getElementById('btn-evolve-continue').onclick = onDone;
+  }, 2400);
 }
 
 function showMoveSelection() {
@@ -72,7 +133,7 @@ function showMoveSelection() {
 const MAX_ANSWER_DIGITS = 5;
 
 function selectMove(tier) {
-  const question = generateQuestion(tier, SAVE.settings);
+  const question = generateQuestion(tier, SAVE.game.creature.level);
   currentBattle.pendingTier = tier;
   currentBattle.pendingQuestion = question;
   currentBattle.typedAnswer = '';
@@ -151,6 +212,7 @@ function submitAnswer(chosenValue) {
     message = t('correctMsg', { player: player.name, opp: opponent.name, move, dmg });
     if (label === 'super') message += t('superEffective');
     if (label === 'weak') message += t('notVeryEffective');
+    currentBattle.pendingXpResult = awardXp(player, MOVE_TIERS[tier].xp);
   } else {
     const range = MOVE_TIERS[tier].wrongDmg;
     const dmg = randInt(range[0], range[1]);
@@ -172,8 +234,16 @@ function submitAnswer(chosenValue) {
 }
 
 function proceedAfterAnswer() {
-  const { opponent, trainer } = currentBattle;
+  const { opponent } = currentBattle;
   const player = SAVE.game.creature;
+
+  const xpResult = currentBattle.pendingXpResult;
+  if (xpResult && xpResult.evolved) {
+    currentBattle.pendingXpResult = null;
+    playEvolutionSequence(xpResult.evolved, proceedAfterAnswer);
+    return;
+  }
+  currentBattle.pendingXpResult = null;
 
   if (opponent.hp <= 0) {
     handleVictory();
@@ -186,23 +256,14 @@ function proceedAfterAnswer() {
 
 function handleVictory() {
   const { trainer, opponent } = currentBattle;
-  const player = SAVE.game.creature;
 
   playBgm(BGM_VICTORY);
 
-  if (!SAVE.game.defeatedTrainers.includes(trainer.id)) {
-    SAVE.game.defeatedTrainers.push(trainer.id);
-  }
-  player.maxHp += 5;
-  player.hp = Math.min(player.maxHp, player.hp + 10);
+  SAVE.stats.trainersBeaten++;
   persist();
 
-  let message = t('opponentFainted', { creature: opponent.name, trainer: trainer.name }) +
+  const message = t('opponentFainted', { creature: opponent.name, trainer: trainer.name }) +
     '<br><br>' + t('trainerVictoryTown', { trainer: trainer.name, name: SAVE.profile.name });
-
-  if (SAVE.game.defeatedTrainers.length >= TRAINERS.length) {
-    message += '<br><br>' + t('allTrainersDefeated', { name: SAVE.profile.name });
-  }
 
   document.getElementById('battle-question').hidden = true;
   document.getElementById('battle-message').innerHTML = message;

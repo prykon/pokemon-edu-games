@@ -28,12 +28,14 @@ function resetConfigForm() {
   document.querySelectorAll('#gender-group .choice-btn').forEach(b => {
     b.classList.toggle('selected', b.getAttribute('data-value') === configChoice.gender);
   });
-  document.querySelectorAll('#mathops-group .choice-btn').forEach(b => {
-    b.classList.toggle('selected', configChoice.mathOps.includes(b.getAttribute('data-value')));
-  });
-  document.querySelectorAll('#digits-group .choice-btn').forEach(b => {
-    b.classList.toggle('selected', Number(b.getAttribute('data-value')) === configChoice.digits);
-  });
+  // Math ops/digits are no longer user-selectable — difficulty is driven by
+  // the player's level curriculum instead (see data.js LEVEL_UNLOCKS).
+  // document.querySelectorAll('#mathops-group .choice-btn').forEach(b => {
+  //   b.classList.toggle('selected', configChoice.mathOps.includes(b.getAttribute('data-value')));
+  // });
+  // document.querySelectorAll('#digits-group .choice-btn').forEach(b => {
+  //   b.classList.toggle('selected', Number(b.getAttribute('data-value')) === configChoice.digits);
+  // });
   document.getElementById('input-name').value = SAVE.profile.name || '';
   document.getElementById('input-age').value = SAVE.profile.age || 8;
   document.getElementById('config-error').hidden = true;
@@ -58,28 +60,30 @@ function setupConfigScreen() {
     });
   });
 
-  document.querySelectorAll('#mathops-group .choice-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const value = btn.getAttribute('data-value');
-      const isSelected = configChoice.mathOps.includes(value);
-      if (isSelected && configChoice.mathOps.length === 1) return;
-      if (isSelected) {
-        configChoice.mathOps = configChoice.mathOps.filter(v => v !== value);
-        btn.classList.remove('selected');
-      } else {
-        configChoice.mathOps.push(value);
-        btn.classList.add('selected');
-      }
-    });
-  });
-
-  document.querySelectorAll('#digits-group .choice-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      configChoice.digits = Number(btn.getAttribute('data-value'));
-      document.querySelectorAll('#digits-group .choice-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-    });
-  });
+  // Math ops/digits are no longer user-selectable — difficulty is driven by
+  // the player's level curriculum instead (see data.js LEVEL_UNLOCKS).
+  // document.querySelectorAll('#mathops-group .choice-btn').forEach(btn => {
+  //   btn.addEventListener('click', () => {
+  //     const value = btn.getAttribute('data-value');
+  //     const isSelected = configChoice.mathOps.includes(value);
+  //     if (isSelected && configChoice.mathOps.length === 1) return;
+  //     if (isSelected) {
+  //       configChoice.mathOps = configChoice.mathOps.filter(v => v !== value);
+  //       btn.classList.remove('selected');
+  //     } else {
+  //       configChoice.mathOps.push(value);
+  //       btn.classList.add('selected');
+  //     }
+  //   });
+  // });
+  //
+  // document.querySelectorAll('#digits-group .choice-btn').forEach(btn => {
+  //   btn.addEventListener('click', () => {
+  //     configChoice.digits = Number(btn.getAttribute('data-value'));
+  //     document.querySelectorAll('#digits-group .choice-btn').forEach(b => b.classList.remove('selected'));
+  //     btn.classList.add('selected');
+  //   });
+  // });
 
   document.getElementById('btn-config-next').addEventListener('click', () => {
     const name = document.getElementById('input-name').value.trim();
@@ -96,11 +100,11 @@ function setupConfigScreen() {
       errEl.hidden = false;
       return;
     }
-    if (!configChoice.mathOps.length) {
-      errEl.textContent = t('errorMathOps');
-      errEl.hidden = false;
-      return;
-    }
+    // if (!configChoice.mathOps.length) {
+    //   errEl.textContent = t('errorMathOps');
+    //   errEl.hidden = false;
+    //   return;
+    // }
     errEl.hidden = true;
 
     SAVE.profile.name = name;
@@ -181,10 +185,10 @@ function confirmStarter(id) {
     moves: base.moves,
     maxHp: 100,
     hp: 100,
-    level: 1
+    level: 1,
+    xp: 0
   };
   SAVE.game.position = { ...SPAWN_POS };
-  SAVE.game.defeatedTrainers = [];
   SAVE.game.started = true;
   persist();
 
