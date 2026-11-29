@@ -99,6 +99,7 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 .rpg-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--panel-border); }
 .rpg-btn-primary { background: var(--accent); color: #fff; }
 .small-btn { padding: 6px 10px; font-size: 0.6em; }
+#btn-menu { padding: 12px 20px; font-size: 1em; }
 
 /* ---------- Config form ---------- */
 .field-row { display: flex; flex-direction: column; gap: 6px; font-size: 0.7em; }
@@ -123,6 +124,13 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
   cursor: pointer;
 }
 .choice-btn.selected { background: var(--accent-blue); color: #fff; }
+#mathops-group .choice-btn,
+#digits-group .choice-btn,
+#pause-mathops-group .choice-btn,
+#pause-digits-group .choice-btn {
+  font-size: 1.4em;
+  padding: 12px 6px;
+}
 .error-row { color: var(--accent); font-size: 0.65em; }
 
 /* ---------- Starter cards ---------- */
@@ -263,6 +271,7 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
   image-rendering: pixelated;
   filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3));
 }
+#battle-player-sprite { transform: scaleX(-1); }
 .battle-name-plate {
   background: #fdf6e3;
   border: 3px solid var(--panel-border);
