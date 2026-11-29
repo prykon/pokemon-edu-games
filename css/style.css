@@ -67,7 +67,17 @@ html, body {
 }
 
 h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
-.title-panel { justify-content: center; align-items: center; text-align: center; }
+.title-panel { justify-content: center; align-items: center; text-align: center; position: relative; }
+.build-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  text-align: center;
+  font-size: 7px;
+  letter-spacing: 0.5px;
+  color: #8a8372;
+}
 .game-logo { font-size: 1.6em; color: var(--accent); text-shadow: 3px 3px 0 #2b2b2b; letter-spacing: 2px; }
 
 .title-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; width: 100%; }

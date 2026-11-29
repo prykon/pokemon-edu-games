@@ -4,7 +4,7 @@ function startBattle(trainer) {
   const oppBase = CREATURES[trainer.creature];
   currentBattle = {
     trainer,
-    opponent: { name: oppBase.name, type: oppBase.type, sprite: oppBase.sprite, maxHp: trainer.maxHp, hp: trainer.maxHp }
+    opponent: { name: oppBase.name, type: oppBase.type, sprite: oppBase.sprite, moves: oppBase.moves, maxHp: trainer.maxHp, hp: trainer.maxHp }
   };
   showScreen('screen-battle');
   renderBattleField();
@@ -32,10 +32,11 @@ function showMoveSelection() {
   movesEl.hidden = false;
   movesEl.innerHTML = '';
 
+  const playerMoves = SAVE.game.creature.moves;
   const tiers = [
-    { key: 'easy', label: t('moveEasy') },
-    { key: 'medium', label: t('moveMedium') },
-    { key: 'hard', label: t('moveHard') }
+    { key: 'easy', label: moveName(playerMoves.easy) },
+    { key: 'medium', label: moveName(playerMoves.medium) },
+    { key: 'hard', label: moveName(playerMoves.hard) }
   ];
 
   tiers.forEach(tier => {
@@ -91,14 +92,16 @@ function selectAnswer(chosenValue, btnEl) {
     const { mult, label } = typeMultiplier(player.type, opponent.type);
     const dmg = Math.round(base * mult);
     opponent.hp = Math.max(0, opponent.hp - dmg);
-    message = t('correctMsg', { creature1: opponent.name, creature2: player.name, dmg });
+    const move = moveName(player.moves[tier]);
+    message = t('correctMsg', { player: player.name, opp: opponent.name, move, dmg });
     if (label === 'super') message += t('superEffective');
     if (label === 'weak') message += t('notVeryEffective');
   } else {
     const range = MOVE_TIERS[tier].wrongDmg;
     const dmg = randInt(range[0], range[1]);
     player.hp = Math.max(0, player.hp - dmg);
-    message = t('wrongMsg', { creature2: player.name, dmg });
+    const move = moveName(opponent.moves[tier]);
+    message = t('wrongMsg', { player: player.name, opp: opponent.name, move, dmg });
   }
 
   persist();
@@ -136,10 +139,10 @@ function handleVictory() {
   persist();
 
   let message = t('opponentFainted', { creature: opponent.name, trainer: trainer.name }) +
-    '<br><br>' + t('trainerVictoryTown', { trainer: trainer.name });
+    '<br><br>' + t('trainerVictoryTown', { trainer: trainer.name, name: SAVE.profile.name });
 
   if (SAVE.game.defeatedTrainers.length >= TRAINERS.length) {
-    message += '<br><br>' + t('allTrainersDefeated');
+    message += '<br><br>' + t('allTrainersDefeated', { name: SAVE.profile.name });
   }
 
   document.getElementById('battle-question').hidden = true;

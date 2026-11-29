@@ -24,17 +24,78 @@ function typeMultiplier(attackerType, defenderType) {
   return { mult: 1, label: 'normal' };
 }
 
+// ---------- Moves ----------
+// Real move names, with their official English/Spanish localizations.
+const MOVE_NAMES = {
+  tackle:        { en: 'Tackle',        es: 'Placaje' },
+  scratch:       { en: 'Scratch',       es: 'Arañazo' },
+  ember:         { en: 'Ember',         es: 'Ascuas' },
+  flamethrower:  { en: 'Flamethrower',  es: 'Lanzallamas' },
+  flame_wheel:   { en: 'Flame Wheel',   es: 'Rueda Fuego' },
+  water_gun:     { en: 'Water Gun',     es: 'Pistola Agua' },
+  hydro_pump:    { en: 'Hydro Pump',    es: 'Hidrobomba' },
+  vine_whip:     { en: 'Vine Whip',     es: 'Látigo Cepa' },
+  razor_leaf:    { en: 'Razor Leaf',    es: 'Hoja Afilada' },
+  solar_beam:    { en: 'Solar Beam',    es: 'Rayo Solar' },
+  absorb:        { en: 'Absorb',        es: 'Absorber' },
+  mega_drain:    { en: 'Mega Drain',    es: 'Megaagotar' },
+  giga_drain:    { en: 'Giga Drain',    es: 'Gigadrenado' },
+  thunder_shock: { en: 'Thunder Shock', es: 'Impactrueno' },
+  thunderbolt:   { en: 'Thunderbolt',   es: 'Rayo' },
+  thunder:       { en: 'Thunder',       es: 'Trueno' },
+  rock_throw:    { en: 'Rock Throw',    es: 'Lanzarrocas' },
+  rock_slide:    { en: 'Rock Slide',    es: 'Avalancha' },
+  earthquake:    { en: 'Earthquake',    es: 'Terremoto' },
+  psybeam:       { en: 'Psybeam',       es: 'Psicorrayo' },
+  quick_attack:  { en: 'Quick Attack',  es: 'Ataque Rápido' },
+  hyper_beam:    { en: 'Hyper Beam',    es: 'Hiperrayo' }
+};
+
+function moveName(moveId) {
+  const m = MOVE_NAMES[moveId];
+  if (!m) return moveId;
+  return m[currentLang] || m.en;
+}
+
 // ---------- Creatures ----------
+// moves: the real move each Pokémon uses for the easy/medium/hard attack tiers.
 const CREATURES = {
-  bulbasaur: { id: 'bulbasaur', name: 'Bulbasaur', type: 'grass',    sprite: 'assets/sprites/bulbasaur.png' },
-  charmander:{ id: 'charmander',name: 'Charmander',type: 'fire',     sprite: 'assets/sprites/charmander.png' },
-  squirtle:  { id: 'squirtle',  name: 'Squirtle',  type: 'water',    sprite: 'assets/sprites/squirtle.png' },
-  pikachu:   { id: 'pikachu',   name: 'Pikachu',   type: 'electric', sprite: 'assets/sprites/pikachu.png' },
-  growlithe: { id: 'growlithe', name: 'Growlithe', type: 'fire',     sprite: 'assets/sprites/growlithe.png' },
-  oddish:    { id: 'oddish',    name: 'Oddish',    type: 'grass',    sprite: 'assets/sprites/oddish.png' },
-  geodude:   { id: 'geodude',   name: 'Geodude',   type: 'rock',     sprite: 'assets/sprites/geodude.png' },
-  psyduck:   { id: 'psyduck',   name: 'Psyduck',   type: 'water',    sprite: 'assets/sprites/psyduck.png' },
-  eevee:     { id: 'eevee',     name: 'Eevee',     type: 'normal',   sprite: 'assets/sprites/eevee.png' }
+  bulbasaur: {
+    id: 'bulbasaur', name: 'Bulbasaur', type: 'grass', sprite: 'assets/sprites/bulbasaur.png',
+    moves: { easy: 'vine_whip', medium: 'razor_leaf', hard: 'solar_beam' }
+  },
+  charmander: {
+    id: 'charmander', name: 'Charmander', type: 'fire', sprite: 'assets/sprites/charmander.png',
+    moves: { easy: 'scratch', medium: 'ember', hard: 'flamethrower' }
+  },
+  squirtle: {
+    id: 'squirtle', name: 'Squirtle', type: 'water', sprite: 'assets/sprites/squirtle.png',
+    moves: { easy: 'tackle', medium: 'water_gun', hard: 'hydro_pump' }
+  },
+  pikachu: {
+    id: 'pikachu', name: 'Pikachu', type: 'electric', sprite: 'assets/sprites/pikachu.png',
+    moves: { easy: 'thunder_shock', medium: 'thunderbolt', hard: 'thunder' }
+  },
+  growlithe: {
+    id: 'growlithe', name: 'Growlithe', type: 'fire', sprite: 'assets/sprites/growlithe.png',
+    moves: { easy: 'ember', medium: 'flame_wheel', hard: 'flamethrower' }
+  },
+  oddish: {
+    id: 'oddish', name: 'Oddish', type: 'grass', sprite: 'assets/sprites/oddish.png',
+    moves: { easy: 'absorb', medium: 'mega_drain', hard: 'giga_drain' }
+  },
+  geodude: {
+    id: 'geodude', name: 'Geodude', type: 'rock', sprite: 'assets/sprites/geodude.png',
+    moves: { easy: 'rock_throw', medium: 'rock_slide', hard: 'earthquake' }
+  },
+  psyduck: {
+    id: 'psyduck', name: 'Psyduck', type: 'water', sprite: 'assets/sprites/psyduck.png',
+    moves: { easy: 'water_gun', medium: 'psybeam', hard: 'hydro_pump' }
+  },
+  eevee: {
+    id: 'eevee', name: 'Eevee', type: 'normal', sprite: 'assets/sprites/eevee.png',
+    moves: { easy: 'tackle', medium: 'quick_attack', hard: 'hyper_beam' }
+  }
 };
 
 const STARTER_IDS = ['charmander', 'squirtle', 'bulbasaur'];
@@ -160,11 +221,11 @@ function percentGen() {
 function wordProblemGen() {
   const templates = currentLang === 'es' ? [
     (a, b) => ({ text: `Tenés ${a} caramelos y comprás ${b} más. ¿Cuántos tenés?`, answer: a + b }),
-    (a, b) => ({ text: `Hay ${a} monstruos en el campo y se van ${b}. ¿Cuántos quedan?`, answer: a - b }),
+    (a, b) => ({ text: `Hay ${a} Pokémon en el campo y se van ${b}. ¿Cuántos quedan?`, answer: a - b }),
     (a, b) => ({ text: `${a} cajas con ${b} manzanas cada una. ¿Cuántas manzanas en total?`, answer: a * b })
   ] : [
     (a, b) => ({ text: `You have ${a} candies and buy ${b} more. How many now?`, answer: a + b }),
-    (a, b) => ({ text: `There are ${a} monsters in the field and ${b} leave. How many remain?`, answer: a - b }),
+    (a, b) => ({ text: `There are ${a} Pokémon in the field and ${b} leave. How many remain?`, answer: a - b }),
     (a, b) => ({ text: `${a} boxes with ${b} apples each. How many apples in total?`, answer: a * b })
   ];
   const tmplIdx = randInt(0, templates.length - 1);

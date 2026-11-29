@@ -138,6 +138,7 @@ function confirmStarter(id) {
     name: base.name,
     type: base.type,
     sprite: base.sprite,
+    moves: base.moves,
     maxHp: 100,
     hp: 100,
     level: 1
