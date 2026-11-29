@@ -228,8 +228,9 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 .battle-opponent { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .battle-player { align-self: flex-start; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: auto; }
 .creature-sprite {
-  width: 140px;
-  max-width: 42%;
+  width: 34vmin;
+  min-width: 110px;
+  max-width: 320px;
   height: auto;
   image-rendering: auto;
   filter: drop-shadow(2px 4px 2px rgba(0,0,0,0.3));
