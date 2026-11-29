@@ -110,8 +110,15 @@ function updatePlayerImage() {
   img.parentElement.classList.toggle('mirrored', facing === config.mirrorOnFacing);
 }
 
+// A deliberate baseline zoom (independent of viewport size) so the map
+// never renders at a flat, zoomed-all-the-way-out 1:1 scale.
+const MIN_ZOOM = 1.15;
+
 // Keeps the player centered in the viewport, sliding the map underneath as
-// they walk, clamped so the drawn background never scrolls past its edges.
+// they walk. The map is scaled up — by MIN_ZOOM at minimum, more if needed —
+// so it's always at least as large as the viewport in both dimensions; the
+// pan is then clamped so a map edge can never scroll inward of the viewport
+// edge and expose the wrap's background behind it.
 function updateCamera() {
   const wrap = document.getElementById('town-map-wrap');
   const map = document.getElementById('town-map');
@@ -122,17 +129,17 @@ function updateCamera() {
   const mapW = MAP_COLS * TILE_PX;
   const mapH = MAP_ROWS * TILE_PX;
 
+  const scale = Math.max(MIN_ZOOM, viewportW / mapW, viewportH / mapH);
+  const visibleW = viewportW / scale;
+  const visibleH = viewportH / scale;
+
   const playerCenterX = (SAVE.game.position.x + 0.5) * TILE_PX;
   const playerCenterY = (SAVE.game.position.y + 0.5) * TILE_PX;
 
-  const camX = mapW <= viewportW
-    ? (mapW - viewportW) / 2
-    : Math.max(0, Math.min(playerCenterX - viewportW / 2, mapW - viewportW));
-  const camY = mapH <= viewportH
-    ? (mapH - viewportH) / 2
-    : Math.max(0, Math.min(playerCenterY - viewportH / 2, mapH - viewportH));
+  const camX = Math.max(0, Math.min(playerCenterX - visibleW / 2, mapW - visibleW));
+  const camY = Math.max(0, Math.min(playerCenterY - visibleH / 2, mapH - visibleH));
 
-  map.style.transform = `translate(${-camX}px, ${-camY}px)`;
+  map.style.transform = `scale(${scale}) translate(${-camX}px, ${-camY}px)`;
 }
 
 // Moves just the player sprite + camera, instead of rebuilding the whole
@@ -243,11 +250,6 @@ function interactWithTrainer(trainer) {
 }
 
 function setupTownControls() {
-  document.querySelectorAll('.dpad-btn[data-dir]').forEach(btn => {
-    btn.addEventListener('click', () => movePlayer(btn.getAttribute('data-dir')));
-  });
-  document.getElementById('btn-interact').addEventListener('click', interactFacing);
-
   document.addEventListener('keydown', (e) => {
     if (!document.getElementById('screen-town').classList.contains('active')) return;
     const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -260,6 +262,77 @@ function setupTownControls() {
 
   window.addEventListener('resize', updateCamera);
   window.addEventListener('orientationchange', () => setTimeout(updateCamera, 100));
+
+  setupSwipeControls();
+}
+
+// Touch/pen/mouse swipe-and-hold movement for tablets: once a swipe crosses
+// SWIPE_THRESHOLD px in a dominant direction, that direction is locked in and
+// repeated on an interval for as long as the pointer stays down — the same
+// feel as holding an arrow key (which auto-repeats keydown) rather than a
+// one-shot flick per swipe.
+function setupSwipeControls() {
+  const el = document.getElementById('town-map-wrap');
+  if (!el) return;
+  const SWIPE_THRESHOLD = 24;
+  const REPEAT_MS = 450; // matches the move transition duration
+
+  let active = false;
+  let startX = 0;
+  let startY = 0;
+  let dir = null;
+  let repeatTimer = null;
+
+  function stop() {
+    active = false;
+    dir = null;
+    if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+  }
+
+  el.addEventListener('pointerdown', (e) => {
+    if (document.getElementById('modal-overlay').hidden === false) return;
+    active = true;
+    dir = null;
+    startX = e.clientX;
+    startY = e.clientY;
+    el.setPointerCapture(e.pointerId);
+  });
+
+  el.addEventListener('pointermove', (e) => {
+    if (!active || dir) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_THRESHOLD) return;
+    dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    movePlayer(dir);
+    repeatTimer = setInterval(() => movePlayer(dir), REPEAT_MS);
+  });
+
+  el.addEventListener('pointerup', (e) => {
+    const wasTap = active && !dir;
+    stop();
+    if (wasTap) tapInteractAt(e.clientX, e.clientY);
+  });
+  el.addEventListener('pointercancel', stop);
+  el.addEventListener('pointerleave', stop);
+}
+
+// Tapping directly on a trainer or the Pokémon Center interacts with them —
+// the touch/mouse equivalent of walking up to one, used instead of a
+// dedicated action button (which has been removed in favor of this).
+function tapInteractAt(clientX, clientY) {
+  if (document.getElementById('modal-overlay').hidden === false) return;
+  const target = document.elementFromPoint(clientX, clientY);
+  if (!target) return;
+  const trainerEl = target.closest('.town-sprite.trainer');
+  if (trainerEl) {
+    const trainer = TRAINERS.find(tr => 'trainer-' + tr.id === trainerEl.id);
+    if (trainer) interactWithTrainer(trainer);
+    return;
+  }
+  if (target.closest('.town-sprite.healer')) {
+    healAtCenter();
+  }
 }
 
 function openPauseMenu() {
