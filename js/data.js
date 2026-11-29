@@ -112,19 +112,26 @@ const TRAINERS = [
 ];
 
 const HEALER_POS = { x: 1, y: 3 };
-const SPAWN_POS = { x: 5, y: 6 };
+const SPAWN_POS = { x: 5, y: 3 };
 
 // ---------- Town map ----------
+// Pixel size of one logical tile for the camera-follow renderer (town.js).
+// Map pixel size = MAP_COLS*TILE_PX x MAP_ROWS*TILE_PX = 1408 x 1152.
+const TILE_PX = 128;
+// Visual size of the sprites standing on a tile (the --tile-px CSS var) —
+// kept smaller than TILE_PX so characters don't fill the whole tile footprint.
+const SPRITE_PX = 82;
+
 // T=tree(blocked) .=grass H=healer building (walkable) numbers unused here (trainers placed via TRAINERS)
 const TOWN_MAP_RAW = [
   "TTTTTTTTTTT",
   "T.........T",
   "T.........T",
-  "T.........T",
-  "T.........T",
-  "T.........T",
-  "T.........T",
   "T....S....T",
+  "T.........T",
+  "T.........T",
+  "T.........T",
+  "T.........T",
   "TTTTTTTTTTT"
 ];
 

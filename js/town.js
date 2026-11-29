@@ -8,73 +8,88 @@ function isHealerAt(x, y) {
   return HEALER_POS.x === x && HEALER_POS.y === y;
 }
 
-function renderTown() {
-  const map = document.getElementById('town-map');
-  map.style.gridTemplateColumns = `repeat(${MAP_COLS}, 1fr)`;
-  map.style.gridTemplateRows = `repeat(${MAP_ROWS}, 1fr)`;
-  map.innerHTML = '';
+// Sprites are smaller than a tile (SPRITE_PX < TILE_PX), so this offset
+// keeps them centered within their tile instead of hugging its top-left corner.
+const SPRITE_OFFSET = (TILE_PX - SPRITE_PX) / 2;
 
-  for (let y = 0; y < MAP_ROWS; y++) {
-    for (let x = 0; x < MAP_COLS; x++) {
-      const cell = document.createElement('div');
-      const raw = tileAt(x, y);
-      let baseClass = 'tile-grass';
-      if (raw === 'T') baseClass = 'tile-tree';
-      if (isHealerAt(x, y)) baseClass = 'tile-building';
-      if ((x + y) % 2 === 0 && baseClass === 'tile-grass') baseClass += ' alt';
-      cell.className = 'tile ' + baseClass;
-
-      const trainer = getTrainerAt(x, y);
-      if (trainer && raw !== 'T') {
-        const defeated = SAVE.game.defeatedTrainers.includes(trainer.id);
-        cell.classList.add('tile-npc');
-        if (defeated) cell.classList.add('tile-defeated');
-        const img = document.createElement('img');
-        img.className = 'npc-sprite';
-        img.src = CREATURES[trainer.creature].sprite;
-        img.alt = CREATURES[trainer.creature].name;
-        cell.appendChild(img);
-      }
-
-      if (SAVE.game.position.x === x && SAVE.game.position.y === y) {
-        cell.classList.add('tile-player');
-        const img = document.createElement('img');
-        img.className = 'player-sprite';
-        img.src = SAVE.profile.gender === 'girl' ? 'assets/sprites/overworld/player_girl.png' : 'assets/sprites/overworld/player_boy.png';
-        img.alt = 'player';
-        cell.appendChild(img);
-      }
-
-      map.appendChild(cell);
-    }
-  }
-
-  updateTownHud();
-  fitTownMap();
+function placeSprite(el, x, y) {
+  el.style.left = (x * TILE_PX + SPRITE_OFFSET) + 'px';
+  el.style.top = (y * TILE_PX + SPRITE_OFFSET) + 'px';
 }
 
-function fitTownMap() {
+function renderTown() {
+  const map = document.getElementById('town-map');
+  map.innerHTML = '';
+  map.style.width = (MAP_COLS * TILE_PX) + 'px';
+  map.style.height = (MAP_ROWS * TILE_PX) + 'px';
+  map.style.setProperty('--tile-px', SPRITE_PX + 'px');
+
+  const healer = document.createElement('div');
+  healer.className = 'town-sprite healer';
+  placeSprite(healer, HEALER_POS.x, HEALER_POS.y);
+  healer.innerHTML = '<img src="assets/sprites/overworld/pokemon_center.png" alt="">';
+  map.appendChild(healer);
+
+  TRAINERS.forEach(trainer => {
+    const defeated = SAVE.game.defeatedTrainers.includes(trainer.id);
+    const el = document.createElement('div');
+    el.className = 'town-sprite trainer' + (defeated ? ' defeated' : '');
+    el.id = 'trainer-' + trainer.id;
+    placeSprite(el, trainer.pos.x, trainer.pos.y);
+    const img = document.createElement('img');
+    img.src = CREATURES[trainer.creature].sprite;
+    img.alt = CREATURES[trainer.creature].name;
+    el.appendChild(img);
+    map.appendChild(el);
+  });
+
+  const player = document.createElement('div');
+  player.className = 'town-sprite player';
+  player.id = 'town-player';
+  placeSprite(player, SAVE.game.position.x, SAVE.game.position.y);
+  const pimg = document.createElement('img');
+  pimg.src = SAVE.profile.gender === 'girl' ? 'assets/sprites/overworld/player_girl.png' : 'assets/sprites/overworld/player_boy.png';
+  pimg.alt = 'player';
+  player.appendChild(pimg);
+  map.appendChild(player);
+
+  updateTownHud();
+  updateCamera();
+}
+
+// Keeps the player centered in the viewport, sliding the map underneath as
+// they walk, clamped so the drawn background never scrolls past its edges.
+function updateCamera() {
   const wrap = document.getElementById('town-map-wrap');
   const map = document.getElementById('town-map');
   if (!wrap || !map) return;
 
-  const availW = wrap.clientWidth;
-  const availH = wrap.clientHeight;
-  if (!availW || !availH) return;
+  const viewportW = wrap.clientWidth;
+  const viewportH = wrap.clientHeight;
+  const mapW = MAP_COLS * TILE_PX;
+  const mapH = MAP_ROWS * TILE_PX;
 
-  const ratio = MAP_COLS / MAP_ROWS;
-  let w, h;
-  if (availW / availH > ratio) {
-    h = availH;
-    w = h * ratio;
-  } else {
-    w = availW;
-    h = w / ratio;
-  }
+  const playerCenterX = (SAVE.game.position.x + 0.5) * TILE_PX;
+  const playerCenterY = (SAVE.game.position.y + 0.5) * TILE_PX;
 
-  map.style.width = Math.floor(w) + 'px';
-  map.style.height = Math.floor(h) + 'px';
-  map.style.setProperty('--tile-size', (w / MAP_COLS) + 'px');
+  const camX = mapW <= viewportW
+    ? (mapW - viewportW) / 2
+    : Math.max(0, Math.min(playerCenterX - viewportW / 2, mapW - viewportW));
+  const camY = mapH <= viewportH
+    ? (mapH - viewportH) / 2
+    : Math.max(0, Math.min(playerCenterY - viewportH / 2, mapH - viewportH));
+
+  map.style.transform = `translate(${-camX}px, ${-camY}px)`;
+}
+
+// Moves just the player sprite + camera, instead of rebuilding the whole
+// map, so the CSS transition can smoothly slide between tiles.
+function updatePlayerSprite() {
+  const player = document.getElementById('town-player');
+  if (!player) return;
+  placeSprite(player, SAVE.game.position.x, SAVE.game.position.y);
+  updateCamera();
+  updateTownHud();
 }
 
 function updateTownHud() {
@@ -112,7 +127,7 @@ function movePlayer(dir) {
 
   SAVE.game.position = { x: nx, y: ny };
   persist();
-  renderTown();
+  updatePlayerSprite();
 
   if (isHealerAt(nx, ny)) {
     healAtCenter();
@@ -186,8 +201,8 @@ function setupTownControls() {
 
   document.getElementById('btn-menu').addEventListener('click', openPauseMenu);
 
-  window.addEventListener('resize', fitTownMap);
-  window.addEventListener('orientationchange', () => setTimeout(fitTownMap, 100));
+  window.addEventListener('resize', updateCamera);
+  window.addEventListener('orientationchange', () => setTimeout(updateCamera, 100));
 }
 
 function openPauseMenu() {

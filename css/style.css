@@ -182,54 +182,44 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 
 .town-map-wrap {
   flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+  background: #0d150b;
 }
 
 .town-map {
-  display: grid;
-  position: relative;
-  --tile-size: 32px;
-}
-.tile {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(var(--tile-size) * 0.5);
-}
-.tile-grass { background: var(--grass); }
-.tile-grass.alt { background: var(--grass-dark); }
-.tile-tree { background: var(--grass); }
-.tile-tree::after { content: '🌳'; font-size: calc(var(--tile-size) * 0.7); }
-.tile-path { background: var(--path); }
-.tile-building {
-  background: var(--path);
-  background-image: url('../assets/sprites/overworld/pokemon_center.png');
-  background-size: 95% 95%;
-  background-position: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-image: url('../assets/town/petalburg-woods-bg.png');
+  background-size: 100% 100%;
   background-repeat: no-repeat;
   image-rendering: pixelated;
+  transition: transform 0.45s linear;
 }
-.tile-npc .npc-sprite {
-  width: calc(var(--tile-size) * 0.85);
-  height: calc(var(--tile-size) * 0.85);
+
+.town-sprite {
+  position: absolute;
+  width: var(--tile-px);
+  height: var(--tile-px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: left 0.45s linear, top 0.45s linear;
+}
+.town-sprite img {
+  width: 90%;
+  height: 90%;
   object-fit: contain;
   image-rendering: pixelated;
 }
-.tile-player .player-sprite {
-  width: calc(var(--tile-size) * 0.8);
-  height: calc(var(--tile-size) * 0.8);
-  object-fit: contain;
-  image-rendering: pixelated;
-  z-index: 5;
-  filter: drop-shadow(1px 1px 0 #000);
-}
-.tile-defeated .npc-sprite { opacity: 0.4; }
+.town-sprite.player { z-index: 5; }
+.town-sprite.player img,
+.town-sprite.trainer img { filter: drop-shadow(1px 1px 0 #000); }
+.town-sprite.healer img { width: 100%; height: 100%; }
+.town-sprite.trainer.defeated img { opacity: 0.4; }
 
 .dpad-wrap { display: flex; align-items: center; justify-content: center; padding: 10px; background: #0d150b; flex-shrink: 0; }
 .dpad {
