@@ -143,6 +143,28 @@ const GIRL_WALK_FRAMES = {
   ]
 };
 
+// Directional walk-cycle frames for the boy player character (from Brendan's
+// Pokémon Emerald overworld sprite sheet). There's no separate "right" set —
+// it reuses the "left" frames mirrored horizontally (see .mirrored in CSS).
+// Unlike the girl's set, frame 0 (not 1) is this sheet's neutral standing pose.
+const BOY_WALK_FRAMES = {
+  down: [
+    'assets/sprites/overworld/boy_walk/down_0.png',
+    'assets/sprites/overworld/boy_walk/down_1.png',
+    'assets/sprites/overworld/boy_walk/down_2.png'
+  ],
+  up: [
+    'assets/sprites/overworld/boy_walk/up_0.png',
+    'assets/sprites/overworld/boy_walk/up_1.png',
+    'assets/sprites/overworld/boy_walk/up_2.png'
+  ],
+  left: [
+    'assets/sprites/overworld/boy_walk/left_0.png',
+    'assets/sprites/overworld/boy_walk/left_1.png',
+    'assets/sprites/overworld/boy_walk/left_2.png'
+  ]
+};
+
 // T=tree(blocked) .=grass H=healer building (walkable) numbers unused here (trainers placed via TRAINERS)
 const TOWN_MAP_RAW = [
   "TTTTTTTTTTT",

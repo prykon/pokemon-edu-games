@@ -1,5 +1,14 @@
+// Per-gender walk-sprite config: each sheet's frame set, which frame index is
+// its neutral standing pose (differs between the two source sheets), and
+// which facing direction needs its "left" frames mirrored to get the other
+// horizontal direction (the two sheets were drawn facing opposite ways).
+const PLAYER_SPRITE_CONFIG = {
+  girl: { frames: GIRL_WALK_FRAMES, neutralFrame: 1, mirrorOnFacing: 'left' },
+  boy: { frames: BOY_WALK_FRAMES, neutralFrame: 0, mirrorOnFacing: 'right' }
+};
+
 let facing = 'down';
-let walkFrame = 1; // index into GIRL_WALK_FRAMES[dir]; 1 is the neutral standing pose
+let walkFrame = PLAYER_SPRITE_CONFIG[SAVE.profile.gender === 'boy' ? 'boy' : 'girl'].neutralFrame;
 let walkAnimTimer = null;
 
 // Matches the CSS move transition (0.45s) split across the 3 walk frames,
@@ -7,6 +16,7 @@ let walkAnimTimer = null;
 const WALK_STEP_MS = 150;
 
 function animateWalkCycle() {
+  const neutralFrame = PLAYER_SPRITE_CONFIG[SAVE.profile.gender === 'boy' ? 'boy' : 'girl'].neutralFrame;
   if (walkAnimTimer) clearInterval(walkAnimTimer);
   const frames = [0, 1, 2];
   let i = 0;
@@ -17,7 +27,7 @@ function animateWalkCycle() {
     if (i >= frames.length) {
       clearInterval(walkAnimTimer);
       walkAnimTimer = null;
-      walkFrame = 1; // settle back on the neutral standing pose
+      walkFrame = neutralFrame; // settle back on the neutral standing pose
       updatePlayerImage();
       return;
     }
@@ -84,23 +94,20 @@ function renderTown() {
   updateCamera();
 }
 
-// Picks which sprite image to show for the player: the girl uses the real
-// directional walk-cycle frames. There's no separate drawn "right" pose —
-// the sheet's side-profile frames (stored under "left") are actually drawn
-// facing right, so "right" uses them as-is and "left" mirrors them. The boy
-// still just uses a single static sprite.
+// Picks which sprite image to show for the player: both genders use real
+// directional walk-cycle frames, but there's no separate drawn "right" set
+// for either — each sheet only has "left" side-profile frames, mirrored for
+// the other horizontal direction. Which direction needs mirroring depends on
+// which way that sheet's art was actually drawn facing (see
+// PLAYER_SPRITE_CONFIG), so it differs between the girl and boy sprites.
 function updatePlayerImage() {
   const img = document.getElementById('town-player-img');
   if (!img) return;
 
-  if (SAVE.profile.gender === 'girl') {
-    const dir = facing === 'right' ? 'left' : facing;
-    img.src = GIRL_WALK_FRAMES[dir][walkFrame];
-    img.parentElement.classList.toggle('mirrored', facing === 'left');
-  } else {
-    img.src = 'assets/sprites/overworld/player_boy.png';
-    img.parentElement.classList.remove('mirrored');
-  }
+  const config = PLAYER_SPRITE_CONFIG[SAVE.profile.gender === 'boy' ? 'boy' : 'girl'];
+  const dir = facing === 'right' ? 'left' : facing;
+  img.src = config.frames[dir][walkFrame];
+  img.parentElement.classList.toggle('mirrored', facing === config.mirrorOnFacing);
 }
 
 // Keeps the player centered in the viewport, sliding the map underneath as
