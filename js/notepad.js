@@ -7,11 +7,13 @@ let notepadCtx = null;
 
 function setupNotepad() {
   document.getElementById('btn-toggle-notepad').addEventListener('click', () => {
+    hideNotepadHint();
     notepadOpen = !notepadOpen;
     document.getElementById('notepad').hidden = !notepadOpen;
     document.getElementById('battle-box').classList.toggle('notepad-mode', notepadOpen);
     if (notepadOpen) requestAnimationFrame(layoutNotepad);
   });
+  document.getElementById('notepad-hint-close').addEventListener('click', hideNotepadHint);
 
   document.querySelectorAll('.color-dot').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -49,6 +51,18 @@ function setupNotepad() {
   window.addEventListener('resize', () => {
     if (notepadOpen) layoutNotepad();
   });
+}
+
+// One-time callout pointing at the notepad toggle — see awardXp in battle.js
+// for when this fires (first time any owned Pokémon reaches level 3).
+function showNotepadHint() {
+  const hint = document.getElementById('notepad-hint');
+  if (hint) hint.hidden = false;
+}
+
+function hideNotepadHint() {
+  const hint = document.getElementById('notepad-hint');
+  if (hint) hint.hidden = true;
 }
 
 // Grows the sheet to fill whatever space is left below the keypad, inside
@@ -107,6 +121,10 @@ function fitNotepadProblemFont() {
   const heightScale = containerHeight / (ref * 2.6); // ~2 stacked rows + line/gap
 
   let fontPx = Math.floor(ref * Math.min(widthScale, heightScale));
+  // Long multiplication/division (double digits × or ÷ double digits) adds an
+  // extra "+" row and line below for carrying out the work by hand — see
+  // setNotepadProblem — so everything needs to be smaller to leave it room.
+  if (!document.getElementById('np-extra-row').hidden) fontPx = Math.floor(fontPx * 0.5);
   fontPx = Math.max(16, Math.min(160, fontPx));
   problem.style.fontSize = fontPx + 'px';
 }
@@ -199,6 +217,14 @@ function setNotepadProblem(a, b, op) {
   document.getElementById('np-a').textContent = a;
   document.getElementById('np-op').textContent = op;
   document.getElementById('np-b').textContent = b;
+
+  // Double digits × or ÷ double digits (e.g. 23 × 45) needs working-out room
+  // a single-digit problem doesn't: an extra "+" row/line for carrying the
+  // long multiplication/division by hand — see fitNotepadProblemFont for the
+  // matching font-size shrink.
+  const isLongOp = (op === '×' || op === '÷') && String(a).length >= 2 && String(b).length >= 2;
+  document.getElementById('np-extra-row').hidden = !isLongOp;
+  document.getElementById('np-extra-line').hidden = !isLongOp;
 
   document.getElementById('notepad').hidden = !notepadOpen;
   document.getElementById('battle-box').classList.toggle('notepad-mode', notepadOpen);

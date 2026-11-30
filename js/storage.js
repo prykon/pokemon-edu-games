@@ -40,6 +40,9 @@ function defaultSave() {
       hard: { correct: 0, wrong: 0 },
       trainersBeaten: 0,
       byRecipe: {}   // { "<recipeKey>": { correct, wrong } } — see data.js recipeKey/recipeLabelFor
+    },
+    flags: {
+      notepadHintShown: false   // one-time tip shown on first reaching level 3 — see battle.js awardXp
     }
   };
 }
@@ -83,6 +86,15 @@ function migrateSave(save) {
   }
   if (!save.stats.byRecipe) {
     save.stats.byRecipe = {};
+  }
+  if (!save.flags) {
+    // Existing players who already passed level 3 have long since discovered
+    // the notepad on their own — don't surprise them with a first-time tip.
+    const alreadyPastLevel3 = save.game.pokemon.some(p => p.level >= 3);
+    save.flags = { notepadHintShown: alreadyPastLevel3 };
+  }
+  if (save.flags.notepadHintShown === undefined) {
+    save.flags.notepadHintShown = false;
   }
   return save;
 }

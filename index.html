@@ -170,6 +170,10 @@
           <div class="answer-display" id="answer-display">&nbsp;</div>
           <button class="icon-btn" id="btn-toggle-notepad">📝</button>
         </div>
+        <div class="notepad-hint" id="notepad-hint" hidden>
+          <p data-i18n="notepadHint">Tip: tap 📝 to open a notepad and work out the problem!</p>
+          <button class="rpg-btn small-btn" id="notepad-hint-close" data-i18n="gotIt">Got it!</button>
+        </div>
         <div class="keypad" id="keypad">
           <button class="keypad-btn" data-key="1">1</button>
           <button class="keypad-btn" data-key="2">2</button>
@@ -187,10 +191,12 @@
 
         <div class="notepad" id="notepad" hidden>
           <div class="notepad-sheet" id="notepad-sheet">
-            <div class="notepad-problem">
+            <div class="notepad-problem" id="notepad-problem">
               <div class="np-row"><span class="np-op"></span><span class="np-num" id="np-a"></span></div>
               <div class="np-row"><span class="np-op" id="np-op"></span><span class="np-num" id="np-b"></span></div>
               <div class="np-line"></div>
+              <div class="np-row" id="np-extra-row" hidden><span class="np-op">+</span><span class="np-num"></span></div>
+              <div class="np-line" id="np-extra-line" hidden></div>
             </div>
             <canvas class="notepad-canvas" id="notepad-canvas"></canvas>
           </div>

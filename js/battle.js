@@ -54,6 +54,7 @@ function awardXp(creature, amount) {
   creature.xp += amount;
   let evolved = null;
   let caughtSpeciesId = null;
+  let notepadHintDue = false;
 
   while (creature.xp >= XP_PER_LEVEL) {
     creature.xp -= XP_PER_LEVEL;
@@ -61,6 +62,14 @@ function awardXp(creature, amount) {
     creature.level += 1;
     creature.maxHp += LEVEL_UP_HP_BONUS;
     creature.hp = creature.maxHp;
+
+    // One-time tip, the first time any owned Pokémon ever reaches level 3 —
+    // marked immediately so it can never fire twice, even if this creature
+    // later evolves (resetting to level 1) and climbs back through level 3.
+    if (creature.level === 3 && !SAVE.flags.notepadHintShown) {
+      SAVE.flags.notepadHintShown = true;
+      notepadHintDue = true;
+    }
 
     if (wasAtCap) {
       if (hasNextEvolution(creature.id)) {
@@ -76,7 +85,7 @@ function awardXp(creature, amount) {
       }
     }
   }
-  return { evolved, caughtSpeciesId };
+  return { evolved, caughtSpeciesId, notepadHintDue };
 }
 
 // Plays the evolution flash on the player's battle sprite, swapping to the
@@ -160,6 +169,7 @@ function selectMove(tier) {
   currentBattle.pendingQuestion = question;
   currentBattle.typedAnswer = '';
 
+  hideNotepadHint();
   document.getElementById('battle-moves').hidden = true;
   document.getElementById('battle-message').textContent = t('answerQuestion');
 
@@ -174,6 +184,11 @@ function selectMove(tier) {
   updateAnswerDisplay();
 
   document.querySelectorAll('.keypad-btn').forEach(b => { b.disabled = false; });
+
+  if (currentBattle.notepadHintPending) {
+    currentBattle.notepadHintPending = false;
+    showNotepadHint();
+  }
 }
 
 function updateAnswerDisplay() {
@@ -237,6 +252,7 @@ function submitAnswer(chosenValue) {
     if (label === 'super') message += t('superEffective');
     if (label === 'weak') message += t('notVeryEffective');
     currentBattle.pendingXpResult = awardXp(player, MOVE_TIERS[tier].xp);
+    if (currentBattle.pendingXpResult.notepadHintDue) currentBattle.notepadHintPending = true;
   } else {
     const range = MOVE_TIERS[tier].wrongDmg;
     const dmg = randInt(range[0], range[1]);
