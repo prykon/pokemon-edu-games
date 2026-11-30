@@ -297,6 +297,7 @@ function setupTownControls() {
   document.getElementById('btn-menu').addEventListener('click', openPauseMenu);
   document.getElementById('btn-stats').addEventListener('click', openStatsMenu);
   document.getElementById('btn-pokemon').addEventListener('click', openPokemonMenu);
+  document.getElementById('btn-howtoplay').addEventListener('click', openHowToPlayMenu);
 
   window.addEventListener('resize', updateCamera);
   window.addEventListener('orientationchange', () => setTimeout(updateCamera, 100));
@@ -371,6 +372,17 @@ function tapInteractAt(clientX, clientY) {
   if (target.closest('.town-sprite.healer')) {
     healAtCenter();
   }
+}
+
+function openHowToPlayMenu() {
+  openModal(`
+    <h2>${t('howToPlayTitle')}</h2>
+    <p class="npc-text">${t('howToPlayP1')}</p>
+    <p class="npc-text" style="margin-top:10px;">${t('howToPlayP2')}</p>
+    <p class="npc-text" style="margin-top:10px;">${t('howToPlayP3')}</p>
+    <button class="rpg-btn rpg-btn-primary" id="btn-howtoplay-close" style="margin-top:14px;">${t('close')}</button>
+  `);
+  document.getElementById('btn-howtoplay-close').onclick = closeModal;
 }
 
 // Lists every Pokémon the player owns (starter plus any caught as a

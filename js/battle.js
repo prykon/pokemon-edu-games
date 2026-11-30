@@ -117,23 +117,53 @@ function playEvolutionSequence(evolved, onDone) {
   }, 2400);
 }
 
-// Shown once, the first time a fully-evolved Pokémon hits level 9: adds the
-// new catch to the player's collection, then lets them name it (defaulting
-// to its species name — see promptNickname in main.js) before continuing.
+// Shown once, the first time a fully-evolved Pokémon hits level 9 — deferred
+// until the battle itself finishes (see returnToTownAfterBattle). The player
+// taps the Poké Ball themselves to open it (clearer for a young player than
+// an autoplaying text message), then it flashes and the catch is revealed,
+// added to the collection, and named (defaulting to its species name — see
+// promptNickname in main.js).
+const CATCH_OPEN_MS = 750;
+
 function playNewPokemonSequence(speciesId, onDone) {
   const base = CREATURES[speciesId];
   const pokemon = createPokemon(speciesId);
   SAVE.game.pokemon.push(pokemon);
   persist();
 
-  document.getElementById('battle-question').hidden = true;
-  document.getElementById('battle-message').textContent = t('newPokeballMsg', { creature: base.name });
-  const movesEl = document.getElementById('battle-moves');
-  movesEl.hidden = false;
-  movesEl.innerHTML = `<button class="rpg-btn rpg-btn-primary" id="btn-caught-continue">${t('next')}</button>`;
-  document.getElementById('btn-caught-continue').onclick = () => {
-    promptNickname(pokemon, base.name, onDone);
-  };
+  openModal(`
+    <h2>${t('newPokeballTitle')}</h2>
+    <div class="catch-stage">
+      <div class="catch-flash" id="catch-flash"></div>
+      <img class="catch-pokeball idle-bounce" id="catch-pokeball" src="assets/sprites/pokeball.png" alt="">
+      <img class="catch-creature" id="catch-creature-sprite" src="${base.sprite}" alt="${base.name}" hidden>
+    </div>
+    <p class="npc-text" id="catch-message">${t('catchTapMsg')}</p>
+    <div id="catch-actions"></div>
+  `);
+
+  document.getElementById('catch-pokeball').addEventListener('click', function openBall() {
+    this.classList.remove('idle-bounce');
+    this.classList.add('opening');
+
+    setTimeout(() => {
+      document.getElementById('catch-pokeball').hidden = true;
+      document.getElementById('catch-flash').classList.add('flashing');
+
+      const spriteEl = document.getElementById('catch-creature-sprite');
+      spriteEl.hidden = false;
+      spriteEl.classList.add('pop-in');
+
+      document.getElementById('catch-message').innerHTML =
+        t('newPokeballMsg', { creature: base.name }) + '<br><br>' + t('switchPokemonTip');
+      document.getElementById('catch-actions').innerHTML =
+        `<button class="rpg-btn rpg-btn-primary" id="btn-caught-continue" style="margin-top:14px;">${t('next')}</button>`;
+      document.getElementById('btn-caught-continue').onclick = () => {
+        closeModal();
+        promptNickname(pokemon, base.name, onDone);
+      };
+    }, CATCH_OPEN_MS);
+  }, { once: true });
 }
 
 function showMoveSelection() {
@@ -278,18 +308,19 @@ function proceedAfterAnswer() {
   const player = activeCreature();
 
   const xpResult = currentBattle.pendingXpResult;
+  currentBattle.pendingXpResult = null;
+
+  // A new-Pokémon-caught reward is deferred until the battle itself is over
+  // (see returnToTownAfterBattle) instead of interrupting the fight —
+  // evolution still plays right away, mid-battle, as before.
+  if (xpResult && xpResult.caughtSpeciesId) {
+    currentBattle.pendingCatch = xpResult.caughtSpeciesId;
+  }
+
   if (xpResult && xpResult.evolved) {
-    const caughtSpeciesId = xpResult.caughtSpeciesId;
-    currentBattle.pendingXpResult = caughtSpeciesId ? { caughtSpeciesId } : null;
     playEvolutionSequence(xpResult.evolved, proceedAfterAnswer);
     return;
   }
-  if (xpResult && xpResult.caughtSpeciesId) {
-    currentBattle.pendingXpResult = null;
-    playNewPokemonSequence(xpResult.caughtSpeciesId, proceedAfterAnswer);
-    return;
-  }
-  currentBattle.pendingXpResult = null;
 
   if (opponent.hp <= 0) {
     handleVictory();
@@ -298,6 +329,23 @@ function proceedAfterAnswer() {
   } else {
     showMoveSelection();
   }
+}
+
+// Shared by handleVictory/handleDefeat: plays the deferred Poké Ball reveal
+// (if one was earned mid-battle) before actually returning to town, so it
+// never interrupts an ongoing fight. preTownSetup runs right before the
+// screen switch either way (handleDefeat uses it to heal/reposition).
+function returnToTownAfterBattle(preTownSetup) {
+  const pendingCatch = currentBattle && currentBattle.pendingCatch;
+  if (pendingCatch) {
+    currentBattle.pendingCatch = null;
+    playNewPokemonSequence(pendingCatch, () => returnToTownAfterBattle(preTownSetup));
+    return;
+  }
+  if (preTownSetup) preTownSetup();
+  currentBattle = null;
+  showScreen('screen-town');
+  renderTown();
 }
 
 function handleVictory() {
@@ -316,11 +364,7 @@ function handleVictory() {
   const movesEl = document.getElementById('battle-moves');
   movesEl.hidden = false;
   movesEl.innerHTML = `<button class="rpg-btn rpg-btn-primary" id="btn-battle-end">${t('victoryContinue')}</button>`;
-  document.getElementById('btn-battle-end').onclick = () => {
-    currentBattle = null;
-    showScreen('screen-town');
-    renderTown();
-  };
+  document.getElementById('btn-battle-end').onclick = () => returnToTownAfterBattle();
 }
 
 function handleDefeat() {
@@ -335,11 +379,10 @@ function handleDefeat() {
   movesEl.hidden = false;
   movesEl.innerHTML = `<button class="rpg-btn rpg-btn-primary" id="btn-battle-end">${t('defeatContinue')}</button>`;
   document.getElementById('btn-battle-end').onclick = () => {
-    player.hp = player.maxHp;
-    SAVE.game.position = { x: HEALER_POS.x, y: Math.min(MAP_ROWS - 2, HEALER_POS.y + 1) };
-    persist();
-    currentBattle = null;
-    showScreen('screen-town');
-    renderTown();
+    returnToTownAfterBattle(() => {
+      player.hp = player.maxHp;
+      SAVE.game.position = { x: HEALER_POS.x, y: Math.min(MAP_ROWS - 2, HEALER_POS.y + 1) };
+      persist();
+    });
   };
 }
