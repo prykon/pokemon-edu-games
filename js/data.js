@@ -97,10 +97,12 @@ const CREATURES = {
     moves: { easy: 'tackle', medium: 'quick_attack', hard: 'hyper_beam' }
   },
 
-  // Evolved forms — only ever used by the player's own starter line (see
-  // EVOLUTION_CHAINS), reached by leveling up past level 8. Keep the same
-  // type/moves as the base form; only name/sprite (and max HP, via the
-  // evolution-stage bonus in battle.js) change per stage.
+  // Evolved forms — reached by any owned Pokémon leveling up past level 8
+  // (see EVOLUTION_CHAINS / EEVEE_EVOLUTIONS below). Keep the same moves as
+  // their base form (moves are just flavor text here — damage only depends
+  // on the attacking creature's type, not the move's), but a real type of
+  // their own where it canonically differs from the base form (e.g. Vaporeon
+  // is Water even though Eevee is Normal).
   ivysaur: {
     id: 'ivysaur', name: 'Ivysaur', type: 'grass', sprite: 'assets/sprites/ivysaur.png',
     moves: { easy: 'vine_whip', medium: 'razor_leaf', hard: 'solar_beam' }
@@ -124,6 +126,49 @@ const CREATURES = {
   blastoise: {
     id: 'blastoise', name: 'Blastoise', type: 'water', sprite: 'assets/sprites/blastoise.png',
     moves: { easy: 'tackle', medium: 'water_gun', hard: 'hydro_pump' }
+  },
+
+  // Gen 1 evolutions of the non-starter wild species. See EVOLUTION_CHAINS
+  // and EEVEE_EVOLUTIONS for which base form leads to which of these.
+  raichu: {
+    id: 'raichu', name: 'Raichu', type: 'electric', sprite: 'assets/sprites/raichu.png',
+    moves: { easy: 'thunder_shock', medium: 'thunderbolt', hard: 'thunder' }
+  },
+  arcanine: {
+    id: 'arcanine', name: 'Arcanine', type: 'fire', sprite: 'assets/sprites/arcanine.png',
+    moves: { easy: 'ember', medium: 'flame_wheel', hard: 'flamethrower' }
+  },
+  gloom: {
+    id: 'gloom', name: 'Gloom', type: 'grass', sprite: 'assets/sprites/gloom.png',
+    moves: { easy: 'absorb', medium: 'mega_drain', hard: 'giga_drain' }
+  },
+  vileplume: {
+    id: 'vileplume', name: 'Vileplume', type: 'grass', sprite: 'assets/sprites/vileplume.png',
+    moves: { easy: 'absorb', medium: 'mega_drain', hard: 'giga_drain' }
+  },
+  graveler: {
+    id: 'graveler', name: 'Graveler', type: 'rock', sprite: 'assets/sprites/graveler.png',
+    moves: { easy: 'rock_throw', medium: 'rock_slide', hard: 'earthquake' }
+  },
+  golem: {
+    id: 'golem', name: 'Golem', type: 'rock', sprite: 'assets/sprites/golem.png',
+    moves: { easy: 'rock_throw', medium: 'rock_slide', hard: 'earthquake' }
+  },
+  golduck: {
+    id: 'golduck', name: 'Golduck', type: 'water', sprite: 'assets/sprites/golduck.png',
+    moves: { easy: 'water_gun', medium: 'psybeam', hard: 'hydro_pump' }
+  },
+  vaporeon: {
+    id: 'vaporeon', name: 'Vaporeon', type: 'water', sprite: 'assets/sprites/vaporeon.png',
+    moves: { easy: 'tackle', medium: 'quick_attack', hard: 'hyper_beam' }
+  },
+  jolteon: {
+    id: 'jolteon', name: 'Jolteon', type: 'electric', sprite: 'assets/sprites/jolteon.png',
+    moves: { easy: 'tackle', medium: 'quick_attack', hard: 'hyper_beam' }
+  },
+  flareon: {
+    id: 'flareon', name: 'Flareon', type: 'fire', sprite: 'assets/sprites/flareon.png',
+    moves: { easy: 'tackle', medium: 'quick_attack', hard: 'hyper_beam' }
   }
 };
 
@@ -139,8 +184,22 @@ const STARTER_IDS = ['charmander', 'squirtle', 'bulbasaur'];
 const EVOLUTION_CHAINS = {
   bulbasaur: ['bulbasaur', 'ivysaur', 'venusaur'],
   charmander: ['charmander', 'charmeleon', 'charizard'],
-  squirtle: ['squirtle', 'wartortle', 'blastoise']
+  squirtle: ['squirtle', 'wartortle', 'blastoise'],
+  pikachu: ['pikachu', 'raichu'],
+  growlithe: ['growlithe', 'arcanine'],
+  oddish: ['oddish', 'gloom', 'vileplume'],
+  geodude: ['geodude', 'graveler', 'golem'],
+  psyduck: ['psyduck', 'golduck']
+  // eevee is deliberately not here — see EEVEE_EVOLUTIONS below, it branches
+  // randomly instead of following one fixed next stage.
 };
+
+// Eevee doesn't follow a fixed chain — on leveling past 8 it evolves into a
+// uniformly random one of these. Only the Gen 1 trio for now (Vaporeon,
+// Jolteon, Flareon); Espeon/Umbreon (Gen 2), Leafeon/Glaceon (Gen 4), and
+// Sylveon (Gen 6) can be added once their sprite sheets are processed — see
+// the project_evolution_expansion memory.
+const EEVEE_EVOLUTIONS = ['vaporeon', 'jolteon', 'flareon'];
 
 // Finds the evolution chain (if any) a given species belongs to, regardless
 // of which starter the player picked or how many stages it's climbed.
@@ -151,12 +210,20 @@ function findEvolutionChain(speciesId) {
   return null;
 }
 
-// True once a species has no further evolution left — either it's on the
-// last stage of its chain, or (e.g. a caught wild Pokémon) has no chain at all.
-function isFullyEvolvedSpecies(speciesId) {
+// True if a species has anywhere left to evolve to.
+function hasNextEvolution(speciesId) {
+  if (speciesId === 'eevee') return true;
   const chain = findEvolutionChain(speciesId);
-  if (!chain) return true;
-  return chain.indexOf(speciesId) === chain.length - 1;
+  return !!chain && chain.indexOf(speciesId) < chain.length - 1;
+}
+
+// The species a creature evolves into next. Eevee branches randomly; every
+// other chain is a fixed sequence. Only call this when hasNextEvolution()
+// is true for the same speciesId.
+function pickNextEvolutionId(speciesId) {
+  if (speciesId === 'eevee') return EEVEE_EVOLUTIONS[randInt(0, EEVEE_EVOLUTIONS.length - 1)];
+  const chain = findEvolutionChain(speciesId);
+  return chain[chain.indexOf(speciesId) + 1];
 }
 
 // Which species can appear as a random wild/trainer encounter in town —

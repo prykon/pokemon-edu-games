@@ -461,10 +461,11 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 .modal-panel { margin: 24px; max-height: 80%; font-size: 0.75em; }
 .modal-panel h2 { font-size: 1em; }
 .stats-row { display: flex; justify-content: space-between; font-size: 0.9em; padding: 4px 0; border-bottom: 1px dashed #999; }
-.pokemon-row { align-items: center; gap: 8px; }
+.pokemon-row { align-items: center; gap: 8px; flex-wrap: wrap; }
 .pokemon-row-sprite { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }
-.pokemon-row-info { flex: 1; text-align: left; }
+.pokemon-row-info { flex: 1; text-align: left; min-width: 100px; }
 .pokemon-row-info small { opacity: 0.7; }
+.active-badge { font-size: 0.6em; font-weight: bold; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 6px 10px; }
 
 /* ---------- Landscape / wide-screen layout ---------- */
 @media (orientation: landscape) {

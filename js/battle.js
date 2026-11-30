@@ -63,10 +63,8 @@ function awardXp(creature, amount) {
     creature.hp = creature.maxHp;
 
     if (wasAtCap) {
-      const chain = findEvolutionChain(creature.id);
-      const stageIndex = chain ? chain.indexOf(creature.id) : -1;
-      if (chain && stageIndex >= 0 && stageIndex < chain.length - 1) {
-        const nextBase = CREATURES[chain[stageIndex + 1]];
+      if (hasNextEvolution(creature.id)) {
+        const nextBase = CREATURES[pickNextEvolutionId(creature.id)];
         evolved = { from: CREATURES[creature.id].name, to: nextBase.name };
         creature.id = nextBase.id;
         creature.type = nextBase.type;

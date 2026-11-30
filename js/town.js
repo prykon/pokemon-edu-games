@@ -264,14 +264,16 @@ function showTownMessage(text, onClose) {
   };
 }
 
+// Heals every owned Pokémon, not just the active one — now that you can
+// switch your active battler (see openPokemonMenu), a switched-out Pokémon
+// has no other way to recover HP it lost while it was the one battling.
 function healAtCenter() {
-  const creature = activeCreature();
-  const wasFull = creature.hp >= creature.maxHp;
-  creature.hp = creature.maxHp;
+  const wasFull = SAVE.game.pokemon.every(p => p.hp >= p.maxHp);
+  SAVE.game.pokemon.forEach(p => { p.hp = p.maxHp; });
   persist();
   updateTownHud();
   if (!wasFull) {
-    showTownMessage(t('healerGreeting') + '<br><br>' + t('healerDone', { creature: creatureDisplayName(creature) }));
+    showTownMessage(t('healerGreeting') + '<br><br>' + t('healerDone', { creature: creatureDisplayName(activeCreature()) }));
   }
 }
 
@@ -372,15 +374,21 @@ function tapInteractAt(clientX, clientY) {
 }
 
 // Lists every Pokémon the player owns (starter plus any caught as a
-// level-9 reward — see playNewPokemonSequence in battle.js) and lets them
-// rename any of them, including the starter.
+// level-9 reward — see playNewPokemonSequence in battle.js), lets them
+// rename any of them (including the starter), and switch which one walks
+// around town and battles — only the active one ever gains XP/levels/evolves.
 function openPokemonMenu() {
   const rows = SAVE.game.pokemon.map((p, i) => {
     const species = CREATURES[p.id];
+    const isActive = i === SAVE.game.activeIndex;
+    const actionHtml = isActive
+      ? `<span class="active-badge">${t('activeLabel')}</span>`
+      : `<button class="rpg-btn small-btn" data-switch-index="${i}">${t('switchActive')}</button>`;
     return `
       <div class="stats-row pokemon-row">
         <img class="pokemon-row-sprite" src="${p.sprite}" alt="${species.name}">
         <span class="pokemon-row-info">${escapeHtml(creatureDisplayName(p))} <small>(${species.name}, Lv.${p.level})</small></span>
+        ${actionHtml}
         <button class="rpg-btn small-btn" data-rename-index="${i}">${t('rename')}</button>
       </div>`;
   }).join('');
@@ -395,6 +403,14 @@ function openPokemonMenu() {
     btn.onclick = () => {
       const p = SAVE.game.pokemon[Number(btn.getAttribute('data-rename-index'))];
       promptNickname(p, CREATURES[p.id].name, openPokemonMenu);
+    };
+  });
+  document.querySelectorAll('[data-switch-index]').forEach(btn => {
+    btn.onclick = () => {
+      SAVE.game.activeIndex = Number(btn.getAttribute('data-switch-index'));
+      persist();
+      updateTownHud();
+      openPokemonMenu();
     };
   });
   document.getElementById('btn-pokemon-close').onclick = closeModal;
