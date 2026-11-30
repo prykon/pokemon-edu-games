@@ -231,6 +231,113 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 .town-sprite.player img,
 .town-sprite.trainer img { filter: drop-shadow(1px 1px 0 #000); }
 .town-sprite.healer img { width: 100%; height: 100%; }
+.town-sprite.school img { width: 100%; height: 100%; }
+
+/* ---------- Trainer's School ---------- */
+.school-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background-image: url('../assets/school/school-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Just a peek of the classroom art stays visible above the book — the book
+   itself (flex:1 below) is the dominant element, per the "big and readable"
+   design goal (see school.js). */
+.school-box {
+  background: var(--panel-bg);
+  border-top: 4px solid var(--panel-border);
+  margin-top: 12vh;
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.school-teacher { font-size: 1em; }
+.lesson-grid { display: flex; flex-direction: column; gap: 10px; }
+.lesson-btn { text-align: left; font-size: 0.9em; }
+.school-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.school-actions .rpg-btn { flex: 1; min-width: 120px; }
+
+/* One big page per flip rather than a cramped two-column spread — on a
+   narrow phone width, two columns forced small/wrapping text, which fought
+   the "big enough for kids to read" goal. The arrows + bordered page still
+   read as "an open book you flip through". */
+.school-book { flex: 1; display: flex; align-items: stretch; gap: 10px; min-height: 0; }
+.book-arrow {
+  flex-shrink: 0;
+  width: 48px;
+  font-size: 1.4em;
+  border: 3px solid var(--panel-border);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.book-arrow:disabled { opacity: 0.35; cursor: default; }
+.book-page {
+  flex: 1;
+  min-width: 0;
+  background: #fffef2;
+  border: 3px solid var(--panel-border);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  padding: 20px;
+  font-size: 1.2em;
+  line-height: 1.8;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  /* Top-aligned, not centered: a tall page (long text + a tableau) must
+     stay scrollable from its natural top instead of risking content being
+     centered partly above the visible/scrollable area. */
+  justify-content: flex-start;
+  text-align: center;
+}
+.book-page h3 { margin: 0 0 14px; font-size: 1.3em; color: var(--accent); }
+.book-page-body p { margin: 0 0 10px; text-align: left; }
+.book-indicator { text-align: center; font-size: 0.8em; opacity: 0.7; }
+.book-equation { font-size: 1.5em; text-align: center; margin: 10px 0; }
+.book-equation.small { font-size: 0.9em; }
+
+/* Stacked ("one number beneath the other") equation layout for addition,
+   subtraction and multiplication — a CSS grid so the numerals in every row
+   line up on the same right edge no matter how many digits each has. */
+.book-vmath {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  column-gap: 0.4em;
+  row-gap: 0.2em;
+  width: fit-content;
+  margin: 14px auto;
+  font-size: 2em;
+  justify-content: center;
+}
+.bv-op { text-align: right; }
+.bv-num { text-align: right; min-width: 1.2em; }
+.bv-num.bv-answer { font-weight: bold; color: var(--accent); }
+.bv-line { grid-column: 1 / 3; border-top: 4px solid var(--panel-border); margin: 2px 0; }
+.bv-multi { display: inline-flex; justify-content: flex-end; }
+.bv-digit { display: inline-block; min-width: 0.65em; text-align: center; }
+
+/* Highlights the specific digit(s) an arrow (see drawMultArrow in school.js)
+   is pointing at/from, so it's visually obvious which two numbers the
+   current multiplication step actually multiplies. */
+.bv-highlight {
+  color: var(--accent-blue);
+  background: #e3f0fb;
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px #e3f0fb;
+}
+
+.book-vmath-wrap { position: relative; }
+.vmath-arrow-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 
 /* ---------- Battle ---------- */
 .battle-field {

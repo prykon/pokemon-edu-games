@@ -44,6 +44,10 @@ function isHealerAt(x, y) {
   return HEALER_POS.x === x && HEALER_POS.y === y;
 }
 
+function isSchoolAt(x, y) {
+  return SCHOOL_POS.x === x && SCHOOL_POS.y === y;
+}
+
 // Sprites are smaller than a tile (SPRITE_PX < TILE_PX), so this offset
 // keeps them centered within their tile instead of hugging its top-left corner.
 const SPRITE_OFFSET = (TILE_PX - SPRITE_PX) / 2;
@@ -104,6 +108,12 @@ function renderTown() {
   placeSprite(healer, HEALER_POS.x, HEALER_POS.y);
   healer.innerHTML = '<img src="assets/sprites/overworld/pokemon_center.png" alt="">';
   map.appendChild(healer);
+
+  const school = document.createElement('div');
+  school.className = 'town-sprite school';
+  placeSprite(school, SCHOOL_POS.x, SCHOOL_POS.y);
+  school.innerHTML = '<img src="assets/sprites/overworld/school.png" alt="">';
+  map.appendChild(school);
 
   TRAINERS.forEach(trainer => {
     const el = document.createElement('div');
@@ -226,6 +236,10 @@ function movePlayer(dir) {
     interactWithTrainer(trainer);
     return;
   }
+  if (isSchoolAt(nx, ny)) {
+    interactWithSchool();
+    return;
+  }
   if (!isWalkable(nx, ny)) return;
 
   SAVE.game.position = { x: nx, y: ny };
@@ -248,6 +262,10 @@ function interactFacing() {
   }
   if (isHealerAt(fx, fy)) {
     healAtCenter();
+    return;
+  }
+  if (isSchoolAt(fx, fy)) {
+    interactWithSchool();
     return;
   }
   showTownMessage(t('nothingHere'));
@@ -371,6 +389,10 @@ function tapInteractAt(clientX, clientY) {
   }
   if (target.closest('.town-sprite.healer')) {
     healAtCenter();
+    return;
+  }
+  if (target.closest('.town-sprite.school')) {
+    interactWithSchool();
   }
 }
 

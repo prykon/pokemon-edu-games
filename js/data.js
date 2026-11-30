@@ -268,6 +268,10 @@ const TRAINERS = [
 
 const HEALER_POS = { x: 1, y: 3 };
 const SPAWN_POS = { x: 5, y: 3 };
+// The Trainer's School building — unlike the healer (walkable grass under
+// it), this tile is solid so walking into it bumps/interacts like a trainer
+// instead of just passing over it (see isWalkable below and interactWithSchool in school.js).
+const SCHOOL_POS = { x: 9, y: 1 };
 
 // ---------- Town map ----------
 // Pixel size of one logical tile for the camera-follow renderer (town.js).
@@ -343,7 +347,9 @@ function tileAt(x, y) {
 
 function isWalkable(x, y) {
   const c = tileAt(x, y);
-  return c !== 'T';
+  if (c === 'T') return false;
+  if (x === SCHOOL_POS.x && y === SCHOOL_POS.y) return false;
+  return true;
 }
 
 // ---------- Move tiers / damage ----------
@@ -502,6 +508,14 @@ const ALL_RECIPE_KEYS = Object.keys(LEVEL_UNLOCKS)
 function recipeLabelFor(key) {
   return t('recipeLabel_' + key);
 }
+
+// Reverse lookup from a recipe key (e.g. "mult_2_1") back to its recipe
+// definition ({op, digits, digitsB}) — used by the Trainer's School (school.js)
+// to generate a fresh example problem for whichever lesson the player picks.
+const RECIPE_BY_KEY = {};
+Object.values(LEVEL_UNLOCKS).forEach(recipes => {
+  recipes.forEach(recipe => { RECIPE_BY_KEY[recipeKey(recipe)] = recipe; });
+});
 
 // Returns { a, b, op, answer, recipeKey } for a problem appropriate to this level.
 function coreProblem(level) {

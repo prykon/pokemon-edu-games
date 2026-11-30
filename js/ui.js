@@ -26,6 +26,7 @@ const SCREEN_BGM = {
   'screen-config': BGM_TITLE,
   'screen-starter': BGM_TITLE,
   'screen-town': BGM_TOWN,
+  'screen-school': BGM_TOWN,
   'screen-battle': BGM_BATTLE
 };
 

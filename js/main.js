@@ -257,6 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupTitleScreen();
   setupConfigScreen();
   setupTownControls();
+  setupSchoolControls();
   setupKeypad();
   setupNotepad();
 });
