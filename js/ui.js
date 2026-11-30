@@ -66,6 +66,14 @@ document.addEventListener('keydown', () => {
   if (currentBgm && currentBgm.paused) applyMusicVolume();
 }, { once: true });
 
+// Escapes user-typed text (Pokémon nicknames) before it's interpolated into
+// a template-string modal, so a stray quote or "<" can't break the markup.
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
 function openModal(html) {
   const overlay = document.getElementById('modal-overlay');
   const panel = document.getElementById('modal-panel');

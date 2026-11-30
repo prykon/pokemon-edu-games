@@ -130,18 +130,63 @@ const CREATURES = {
 const STARTER_IDS = ['charmander', 'squirtle', 'bulbasaur'];
 
 // Each starter's evolution line, in order. Reaching level 9 (i.e. beating
-// level 8) advances to the next stage and resets back to level 1; the
-// final stage just keeps looping the level 1-8 curriculum at max HP.
+// level 8) advances to the next stage and resets back to level 1. Once a
+// creature is on the final stage of its chain (or has no chain at all, e.g.
+// a caught wild Pokémon), there's nothing left to evolve into, so instead
+// of resetting, leveling just keeps going past 8 with no cap (see awardXp
+// in battle.js) and the first time that happens the player is rewarded a
+// new wild Pokémon (see WILD_CREATURE_IDS).
 const EVOLUTION_CHAINS = {
   bulbasaur: ['bulbasaur', 'ivysaur', 'venusaur'],
   charmander: ['charmander', 'charmeleon', 'charizard'],
   squirtle: ['squirtle', 'wartortle', 'blastoise']
 };
 
+// Finds the evolution chain (if any) a given species belongs to, regardless
+// of which starter the player picked or how many stages it's climbed.
+function findEvolutionChain(speciesId) {
+  for (const baseId in EVOLUTION_CHAINS) {
+    if (EVOLUTION_CHAINS[baseId].includes(speciesId)) return EVOLUTION_CHAINS[baseId];
+  }
+  return null;
+}
+
+// True once a species has no further evolution left — either it's on the
+// last stage of its chain, or (e.g. a caught wild Pokémon) has no chain at all.
+function isFullyEvolvedSpecies(speciesId) {
+  const chain = findEvolutionChain(speciesId);
+  if (!chain) return true;
+  return chain.indexOf(speciesId) === chain.length - 1;
+}
+
 // Which species can appear as a random wild/trainer encounter in town —
 // the base forms only; evolved forms are reserved for the player's own
-// leveled-up starter.
+// leveled-up starter. Also the reward pool for the new-Pokémon-caught bonus.
 const WILD_CREATURE_IDS = ['bulbasaur', 'charmander', 'squirtle', 'pikachu', 'growlithe', 'oddish', 'geodude', 'psyduck', 'eevee'];
+
+// A player-owned Pokémon's display name is its nickname if they set one,
+// otherwise its species name — so renaming is optional and old saves (which
+// never had nicknames) just keep showing the species name, unchanged.
+function creatureDisplayName(creature) {
+  return creature.nickname || CREATURES[creature.id].name;
+}
+
+// Creates a fresh owned-Pokémon record: the starter, or a new catch awarded
+// for maxing out a fully-evolved Pokémon's level.
+function createPokemon(speciesId, nickname) {
+  const base = CREATURES[speciesId];
+  return {
+    id: base.id,
+    nickname: nickname || null,
+    type: base.type,
+    sprite: base.sprite,
+    moves: base.moves,
+    maxHp: 100,
+    hp: 100,
+    level: 1,
+    xp: 0
+  };
+}
 
 // ---------- Trainers ----------
 // pos: {x,y} on the town grid

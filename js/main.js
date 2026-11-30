@@ -177,22 +177,39 @@ function renderStarterConfirmButton() {
 function confirmStarter(id) {
   const base = CREATURES[id];
   SAVE.game.starterId = id;
-  SAVE.game.creature = {
-    id: base.id,
-    name: base.name,
-    type: base.type,
-    sprite: base.sprite,
-    moves: base.moves,
-    maxHp: 100,
-    hp: 100,
-    level: 1,
-    xp: 0
-  };
+  const pokemon = createPokemon(id);
+  SAVE.game.pokemon = [pokemon];
+  SAVE.game.activeIndex = 0;
   SAVE.game.position = { ...SPAWN_POS };
   SAVE.game.started = true;
   persist();
 
-  showTownIntroThenEnter(base.name);
+  promptNickname(pokemon, base.name, () => showTownIntroThenEnter(creatureDisplayName(pokemon)));
+}
+
+// Lets the player give a Pokémon a custom nickname (or keep its species
+// name as-is) — used both for the starter and for any later catch (see
+// playNewPokemonSequence in battle.js) and for renaming via the "My
+// Pokémon" menu (see openPokemonMenu in town.js).
+function promptNickname(pokemon, defaultName, onDone) {
+  openModal(`
+    <h2>${t('nameYourPokemon')}</h2>
+    <div class="field-row">
+      <label>${t('nicknameLabel')}</label>
+      <input type="text" id="input-nickname" maxlength="12" autocomplete="off" value="${escapeHtml(pokemon.nickname || defaultName)}">
+    </div>
+    <button class="rpg-btn rpg-btn-primary" id="btn-confirm-nickname">${t('next')}</button>
+  `);
+  const input = document.getElementById('input-nickname');
+  input.focus();
+  input.select();
+  document.getElementById('btn-confirm-nickname').onclick = () => {
+    const value = input.value.trim();
+    pokemon.nickname = (value && value !== defaultName) ? value : null;
+    persist();
+    closeModal();
+    if (onDone) onDone();
+  };
 }
 
 function showTownIntroThenEnter(creatureName) {

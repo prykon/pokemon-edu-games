@@ -32,54 +32,59 @@ function startBattle(trainer) {
 }
 
 function renderBattleField() {
-  const player = SAVE.game.creature;
+  const player = activeCreature();
   const opp = currentBattle.opponent;
 
   document.getElementById('battle-opp-name').textContent = opp.name;
   document.getElementById('battle-opp-sprite').src = opp.sprite;
   setHpBar(document.getElementById('battle-opp-hp-fill'), opp.hp, opp.maxHp);
 
-  document.getElementById('battle-player-name').textContent = player.name;
+  document.getElementById('battle-player-name').textContent = creatureDisplayName(player);
   document.getElementById('battle-player-sprite').src = player.sprite;
   setHpBar(document.getElementById('battle-player-hp-fill'), player.hp, player.maxHp);
   setXpBar(document.getElementById('battle-level-label'), document.getElementById('battle-xp-fill'), player);
 }
 
-// Adds XP, applying as many level-ups as it crosses in one go. Past level
-// MAX_MATH_LEVEL, the creature evolves (if it has a next stage) and always
-// restarts the curriculum at level 1, evolved or not.
+// Adds XP, applying as many level-ups as it crosses in one go. Crossing from
+// level MAX_MATH_LEVEL (8) into 9 either evolves the creature (if it has a
+// next stage, restarting the curriculum at level 1) or — once it's fully
+// evolved — just keeps leveling past 8 with no cap, and the first time that
+// happens rewards a new wild Pokémon (a Poké Ball) for the player's collection.
 function awardXp(creature, amount) {
   creature.xp += amount;
   let evolved = null;
+  let caughtSpeciesId = null;
 
   while (creature.xp >= XP_PER_LEVEL) {
     creature.xp -= XP_PER_LEVEL;
+    const wasAtCap = creature.level === MAX_MATH_LEVEL;
     creature.level += 1;
     creature.maxHp += LEVEL_UP_HP_BONUS;
     creature.hp = creature.maxHp;
 
-    if (creature.level > MAX_MATH_LEVEL) {
-      const chain = EVOLUTION_CHAINS[SAVE.game.starterId];
-      const stageIndex = chain.indexOf(creature.id);
-      if (stageIndex >= 0 && stageIndex < chain.length - 1) {
+    if (wasAtCap) {
+      const chain = findEvolutionChain(creature.id);
+      const stageIndex = chain ? chain.indexOf(creature.id) : -1;
+      if (chain && stageIndex >= 0 && stageIndex < chain.length - 1) {
         const nextBase = CREATURES[chain[stageIndex + 1]];
-        evolved = { from: creature.name, to: nextBase.name };
+        evolved = { from: CREATURES[creature.id].name, to: nextBase.name };
         creature.id = nextBase.id;
-        creature.name = nextBase.name;
         creature.type = nextBase.type;
         creature.sprite = nextBase.sprite;
         creature.moves = nextBase.moves;
+        creature.level = 1;
+      } else {
+        caughtSpeciesId = WILD_CREATURE_IDS[randInt(0, WILD_CREATURE_IDS.length - 1)];
       }
-      creature.level = 1;
     }
   }
-  return { evolved };
+  return { evolved, caughtSpeciesId };
 }
 
 // Plays the evolution flash on the player's battle sprite, swapping to the
 // new art mid-flash, then shows a message before handing control back.
 function playEvolutionSequence(evolved, onDone) {
-  const player = SAVE.game.creature;
+  const player = activeCreature();
   document.getElementById('battle-question').hidden = true;
   document.getElementById('battle-message').textContent = t('evolvingMsg', { from: evolved.from, to: evolved.to });
   const movesEl = document.getElementById('battle-moves');
@@ -92,7 +97,7 @@ function playEvolutionSequence(evolved, onDone) {
 
   setTimeout(() => {
     sprite.src = player.sprite;
-    document.getElementById('battle-player-name').textContent = player.name;
+    document.getElementById('battle-player-name').textContent = creatureDisplayName(player);
   }, 1200);
 
   setTimeout(() => {
@@ -105,6 +110,25 @@ function playEvolutionSequence(evolved, onDone) {
   }, 2400);
 }
 
+// Shown once, the first time a fully-evolved Pokémon hits level 9: adds the
+// new catch to the player's collection, then lets them name it (defaulting
+// to its species name — see promptNickname in main.js) before continuing.
+function playNewPokemonSequence(speciesId, onDone) {
+  const base = CREATURES[speciesId];
+  const pokemon = createPokemon(speciesId);
+  SAVE.game.pokemon.push(pokemon);
+  persist();
+
+  document.getElementById('battle-question').hidden = true;
+  document.getElementById('battle-message').textContent = t('newPokeballMsg', { creature: base.name });
+  const movesEl = document.getElementById('battle-moves');
+  movesEl.hidden = false;
+  movesEl.innerHTML = `<button class="rpg-btn rpg-btn-primary" id="btn-caught-continue">${t('next')}</button>`;
+  document.getElementById('btn-caught-continue').onclick = () => {
+    promptNickname(pokemon, base.name, onDone);
+  };
+}
+
 function showMoveSelection() {
   document.getElementById('battle-question').hidden = true;
   document.getElementById('battle-message').textContent = t('chooseMove');
@@ -113,7 +137,7 @@ function showMoveSelection() {
   movesEl.hidden = false;
   movesEl.innerHTML = '';
 
-  const playerMoves = SAVE.game.creature.moves;
+  const playerMoves = activeCreature().moves;
   const tiers = [
     { key: 'easy', label: moveName(playerMoves.easy) },
     { key: 'medium', label: moveName(playerMoves.medium) },
@@ -133,7 +157,7 @@ function showMoveSelection() {
 const MAX_ANSWER_DIGITS = 5;
 
 function selectMove(tier) {
-  const question = generateQuestion(tier, SAVE.game.creature.level);
+  const question = generateQuestion(tier, activeCreature().level);
   currentBattle.pendingTier = tier;
   currentBattle.pendingQuestion = question;
   currentBattle.typedAnswer = '';
@@ -191,7 +215,8 @@ function setupKeypad() {
 
 function submitAnswer(chosenValue) {
   const { pendingTier: tier, pendingQuestion: question, opponent } = currentBattle;
-  const player = SAVE.game.creature;
+  const player = activeCreature();
+  const playerName = creatureDisplayName(player);
   const isCorrect = chosenValue === question.answer;
 
   document.getElementById('keypad').hidden = true;
@@ -210,7 +235,7 @@ function submitAnswer(chosenValue) {
     const dmg = Math.round(base * mult);
     opponent.hp = Math.max(0, opponent.hp - dmg);
     const move = moveName(player.moves[tier]);
-    message = t('correctMsg', { player: player.name, opp: opponent.name, move, dmg });
+    message = t('correctMsg', { player: playerName, opp: opponent.name, move, dmg });
     if (label === 'super') message += t('superEffective');
     if (label === 'weak') message += t('notVeryEffective');
     currentBattle.pendingXpResult = awardXp(player, MOVE_TIERS[tier].xp);
@@ -219,7 +244,7 @@ function submitAnswer(chosenValue) {
     const dmg = randInt(range[0], range[1]);
     player.hp = Math.max(0, player.hp - dmg);
     const move = moveName(opponent.moves[tier]);
-    message = t('wrongMsg', { player: player.name, opp: opponent.name, move, dmg });
+    message = t('wrongMsg', { player: playerName, opp: opponent.name, move, dmg });
     message += t('correctAnswerWas', { answer: question.answer });
   }
 
@@ -236,12 +261,18 @@ function submitAnswer(chosenValue) {
 
 function proceedAfterAnswer() {
   const { opponent } = currentBattle;
-  const player = SAVE.game.creature;
+  const player = activeCreature();
 
   const xpResult = currentBattle.pendingXpResult;
   if (xpResult && xpResult.evolved) {
-    currentBattle.pendingXpResult = null;
+    const caughtSpeciesId = xpResult.caughtSpeciesId;
+    currentBattle.pendingXpResult = caughtSpeciesId ? { caughtSpeciesId } : null;
     playEvolutionSequence(xpResult.evolved, proceedAfterAnswer);
+    return;
+  }
+  if (xpResult && xpResult.caughtSpeciesId) {
+    currentBattle.pendingXpResult = null;
+    playNewPokemonSequence(xpResult.caughtSpeciesId, proceedAfterAnswer);
     return;
   }
   currentBattle.pendingXpResult = null;
@@ -280,12 +311,12 @@ function handleVictory() {
 
 function handleDefeat() {
   const { opponent } = currentBattle;
-  const player = SAVE.game.creature;
+  const player = activeCreature();
 
   playBgm(null);
 
   document.getElementById('battle-question').hidden = true;
-  document.getElementById('battle-message').textContent = t('playerFainted', { creature: player.name });
+  document.getElementById('battle-message').textContent = t('playerFainted', { creature: creatureDisplayName(player) });
   const movesEl = document.getElementById('battle-moves');
   movesEl.hidden = false;
   movesEl.innerHTML = `<button class="rpg-btn rpg-btn-primary" id="btn-battle-end">${t('defeatContinue')}</button>`;

@@ -29,7 +29,8 @@ function defaultSave() {
     settings: { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits, sfxVolume: 1, musicVolume: 1 },
     game: {
       starterId: null,
-      creature: null,   // { id, name, type, sprite, moves, maxHp, hp, level, xp }
+      pokemon: [],       // all owned Pokémon; see createPokemon() in data.js
+      activeIndex: 0,    // index into pokemon[] of the one that walks/battles
       position: { ...SPAWN_POS },
       started: false
     },
@@ -44,16 +45,30 @@ function defaultSave() {
 }
 
 function migrateSave(save) {
-  const creature = save.game && save.game.creature;
-  if (creature && creature.id && CREATURES[creature.id]) {
-    const base = CREATURES[creature.id];
-    creature.sprite = base.sprite;
-    creature.moves = base.moves;
-    creature.type = base.type;
-    creature.name = base.name;
+  // Old saves kept a single game.creature object; fold it into the new
+  // owned-Pokémon collection so existing players keep their starter as-is.
+  if (!save.game.pokemon) {
+    const legacy = save.game.creature;
+    save.game.pokemon = legacy ? [legacy] : [];
+    save.game.activeIndex = 0;
+    delete save.game.creature;
+  }
+  if (save.game.activeIndex === undefined) save.game.activeIndex = 0;
+
+  save.game.pokemon.forEach(creature => {
+    if (creature.id && CREATURES[creature.id]) {
+      const base = CREATURES[creature.id];
+      creature.sprite = base.sprite;
+      creature.moves = base.moves;
+      creature.type = base.type;
+    }
+    // Replaced by nickname||speciesName (see creatureDisplayName in data.js);
+    // old saves only ever had the species name cached here anyway.
+    delete creature.name;
+    if (creature.nickname === undefined) creature.nickname = null;
     if (creature.xp === undefined) creature.xp = 0;
     if (creature.level === undefined) creature.level = 1;
-  }
+  });
   if (!save.settings) {
     save.settings = { mathOps: [...DEFAULT_MATH_SETTINGS.mathOps], digits: DEFAULT_MATH_SETTINGS.digits, sfxVolume: 1, musicVolume: 1 };
   }
@@ -76,6 +91,11 @@ let SAVE = migrateSave(loadSave() || defaultSave());
 
 function persist() {
   writeSave(SAVE);
+}
+
+// The Pokémon that currently walks around town and battles.
+function activeCreature() {
+  return SAVE.game.pokemon[SAVE.game.activeIndex] || null;
 }
 
 function recordAnswer(tier, isCorrect) {

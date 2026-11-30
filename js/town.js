@@ -65,7 +65,7 @@ function respawnTrainers() {
   const creatureIds = WILD_CREATURE_IDS;
   const px = SAVE.game.position.x;
   const py = SAVE.game.position.y;
-  const level = SAVE.game.creature ? SAVE.game.creature.level : 1;
+  const level = activeCreature() ? activeCreature().level : 1;
   const usedPositions = [];
 
   TRAINERS.forEach(trainer => {
@@ -193,9 +193,9 @@ function updatePlayerSprite() {
 
 function updateTownHud() {
   document.getElementById('hud-player-name').textContent = SAVE.profile.name;
-  const creature = SAVE.game.creature;
+  const creature = activeCreature();
   if (creature) {
-    document.getElementById('hud-creature-name').textContent = creature.name;
+    document.getElementById('hud-creature-name').textContent = creatureDisplayName(creature);
     setHpBar(document.getElementById('hud-hp-fill'), creature.hp, creature.maxHp);
     setXpBar(document.getElementById('hud-level-label'), document.getElementById('hud-xp-fill'), creature);
   }
@@ -265,13 +265,13 @@ function showTownMessage(text, onClose) {
 }
 
 function healAtCenter() {
-  const creature = SAVE.game.creature;
+  const creature = activeCreature();
   const wasFull = creature.hp >= creature.maxHp;
   creature.hp = creature.maxHp;
   persist();
   updateTownHud();
   if (!wasFull) {
-    showTownMessage(t('healerGreeting') + '<br><br>' + t('healerDone', { creature: creature.name }));
+    showTownMessage(t('healerGreeting') + '<br><br>' + t('healerDone', { creature: creatureDisplayName(creature) }));
   }
 }
 
@@ -294,6 +294,7 @@ function setupTownControls() {
 
   document.getElementById('btn-menu').addEventListener('click', openPauseMenu);
   document.getElementById('btn-stats').addEventListener('click', openStatsMenu);
+  document.getElementById('btn-pokemon').addEventListener('click', openPokemonMenu);
 
   window.addEventListener('resize', updateCamera);
   window.addEventListener('orientationchange', () => setTimeout(updateCamera, 100));
@@ -368,6 +369,35 @@ function tapInteractAt(clientX, clientY) {
   if (target.closest('.town-sprite.healer')) {
     healAtCenter();
   }
+}
+
+// Lists every Pokémon the player owns (starter plus any caught as a
+// level-9 reward — see playNewPokemonSequence in battle.js) and lets them
+// rename any of them, including the starter.
+function openPokemonMenu() {
+  const rows = SAVE.game.pokemon.map((p, i) => {
+    const species = CREATURES[p.id];
+    return `
+      <div class="stats-row pokemon-row">
+        <img class="pokemon-row-sprite" src="${p.sprite}" alt="${species.name}">
+        <span class="pokemon-row-info">${escapeHtml(creatureDisplayName(p))} <small>(${species.name}, Lv.${p.level})</small></span>
+        <button class="rpg-btn small-btn" data-rename-index="${i}">${t('rename')}</button>
+      </div>`;
+  }).join('');
+
+  openModal(`
+    <h2>${t('myPokemon')}</h2>
+    ${rows}
+    <button class="rpg-btn rpg-btn-primary" id="btn-pokemon-close" style="margin-top:14px;">${t('close')}</button>
+  `);
+
+  document.querySelectorAll('[data-rename-index]').forEach(btn => {
+    btn.onclick = () => {
+      const p = SAVE.game.pokemon[Number(btn.getAttribute('data-rename-index'))];
+      promptNickname(p, CREATURES[p.id].name, openPokemonMenu);
+    };
+  });
+  document.getElementById('btn-pokemon-close').onclick = closeModal;
 }
 
 function openStatsMenu() {
