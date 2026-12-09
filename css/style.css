@@ -100,8 +100,10 @@ h1, h2 { margin: 4px 0; line-height: 1.5; font-size: 1em; }
 .rpg-btn-primary { background: var(--accent); color: #fff; }
 .small-btn { padding: 8px 12px; font-size: 0.75em; }
 
-/* Highlight for arrow-key/TV-remote focus navigation (see remote-nav.js) */
-button:focus, input:focus, [tabindex]:focus {
+/* Highlight for arrow-key/TV-remote focus navigation (see remote-nav.js).
+   tabindex="-1" elements (e.g. #town-map-wrap) are focused only to keep TV
+   browsers in "real key events" mode, not for a visible nav target. */
+button:focus, input:focus, [tabindex]:focus:not([tabindex="-1"]) {
   outline: 3px solid var(--accent-blue);
   outline-offset: 2px;
 }

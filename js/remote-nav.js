@@ -40,6 +40,59 @@ function remoteNavFocusables(scope) {
   return Array.from(scope.querySelectorAll(REMOTE_FOCUSABLE_SELECTOR)).filter(remoteNavIsVisible);
 }
 
+// Samsung's (and likely other TVs') built-in "Internet" browser app only
+// sends the D-pad to the page as real keydown events once something on the
+// page is actually keyboard-focused — otherwise it drives an on-screen
+// mouse-pointer cursor with the D-pad instead, and OK just clicks wherever
+// that pointer sits, so the page's own keydown handlers never fire at all.
+// This keeps *something* focused at all times, even on the town map, which
+// otherwise deliberately keeps nothing focused so arrows go straight to
+// town.js's own movement handling: an invisible tabindex="-1" anchor around
+// the map itself (#town-map-wrap) there, and the first real focusable
+// control in the current scope everywhere else.
+//
+// Almost every screen/modal update in this app replaces a whole
+// container's innerHTML rather than patching it, which blurs whatever was
+// focused inside it — but a browser can defer that blur (to a later layout
+// pass) past the DOM mutation that caused it, so document.activeElement
+// isn't trustworthy for "is our target still good" right when a
+// MutationObserver callback fires. Tracking the element we last asked to
+// hold focus, and checking THAT node's own presence/visibility instead,
+// sidesteps the timing gap.
+let remoteNavTarget = null;
+
+function remoteNavFocus(el) {
+  if (!el) return;
+  remoteNavTarget = el;
+  el.focus();
+}
+
+function remoteNavTargetValidIn(scope) {
+  return !!remoteNavTarget && scope.contains(remoteNavTarget) && remoteNavIsVisible(remoteNavTarget);
+}
+
+function remoteNavEstablishFocus() {
+  const scope = remoteNavScope();
+  if (!scope) return;
+
+  if (scope.id === 'screen-town') {
+    const anchor = document.getElementById('town-map-wrap');
+    if (remoteNavTarget !== anchor) remoteNavFocus(anchor);
+    return;
+  }
+
+  if (remoteNavTargetValidIn(scope)) return;
+  const items = remoteNavFocusables(scope);
+  if (items.length) remoteNavFocus(items[0]);
+}
+
+new MutationObserver(remoteNavEstablishFocus).observe(document.body, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ['hidden', 'class']
+});
+
 // A TV remote's physical Back/Return button reaches the page as a keydown,
 // but which one depends on the platform: most webviews send a plain
 // Escape, while Tizen and webOS send their own vendor key values/codes.
@@ -94,6 +147,8 @@ function pressBack() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  remoteNavEstablishFocus();
+
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented) return;
 
@@ -130,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Nothing usable focused yet — first OK press just reveals where
         // focus is, same as a first arrow press would, rather than
         // blind-clicking something the player hasn't seen highlighted.
-        if (items.length) { e.preventDefault(); items[0].focus(); }
+        if (items.length) { e.preventDefault(); remoteNavFocus(items[0]); }
         return;
       }
       e.preventDefault();
@@ -156,6 +211,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       idx = (idx + (forward ? 1 : -1) + items.length) % items.length;
     }
-    items[idx].focus();
+    remoteNavFocus(items[idx]);
   });
 });
