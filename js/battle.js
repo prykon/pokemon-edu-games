@@ -252,14 +252,7 @@ function setupKeypad() {
     if (document.getElementById('battle-question').hidden) return;
     if (/^[0-9]$/.test(e.key)) { pressKeypad(e.key); e.preventDefault(); }
     else if (e.key === 'Backspace') { pressKeypad('clear'); e.preventDefault(); }
-    else if (e.key === 'Enter') {
-      // Only treat Enter as "submit" when it's typed blind (no keypad button
-      // focused) — a TV remote/keyboard user who arrow-navigated onto a
-      // specific keypad button (see remote-nav.js) needs Enter to press
-      // THAT button instead, so it can still type digits one at a time.
-      const focusedKeypadBtn = document.activeElement && document.activeElement.closest && document.activeElement.closest('#keypad');
-      if (!focusedKeypadBtn) { pressKeypad('submit'); e.preventDefault(); }
-    }
+    else if (e.key === 'Enter') { pressKeypad('submit'); e.preventDefault(); }
   });
 }
 
