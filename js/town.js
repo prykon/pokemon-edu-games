@@ -306,6 +306,10 @@ function interactWithTrainer(trainer) {
 function setupTownControls() {
   document.addEventListener('keydown', (e) => {
     if (!document.getElementById('screen-town').classList.contains('active')) return;
+    // While a modal (pause menu, stats, a message box...) is open on top of
+    // the map, arrow/accept keys belong to remote-nav.js's generic
+    // focus-based navigation of that modal, not to player movement/interact.
+    if (document.getElementById('modal-overlay').hidden === false) return;
     const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
       w: 'up', s: 'down', a: 'left', d: 'right' };
     if (map[e.key]) { movePlayer(map[e.key]); e.preventDefault(); }

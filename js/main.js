@@ -137,6 +137,7 @@ function renderStarterScreen() {
     const c = CREATURES[id];
     const card = document.createElement('div');
     card.className = 'starter-card';
+    card.tabIndex = 0; // focusable for remote-nav.js (divs don't take focus by default)
     card.innerHTML = `
       <img class="sprite" src="${c.sprite}" alt="${c.name}">
       <div class="info">
